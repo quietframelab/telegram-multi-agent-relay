@@ -1,0 +1,46 @@
+# Telegram Multi-Agent Relay. This file holds no secrets, but it holds your ids: keep it out of public repos.
+# Secrets go in environment variables or a .env file next to this file:
+#   TELEGRAM_BOT_TOKEN=...
+#   ANTHROPIC_API_KEY=...      (backend "api" only)
+
+[bot]
+username = "your_relay_bot"      # your bot's username, without @
+
+[access]
+owner_id = 0                     # filled in by: python -m relay pair
+allowed_user_ids = []            # other people. Needs backend "api".
+allowed_chat_ids = []            # groups, e.g. [-1001234567890]
+peer_bots = []                   # usernames of other bots allowed to talk in those groups
+
+[chat]
+backend = "echo"                 # "echo" (no model, no cost) | "api" (API key) | "cli" (owner only, private chat)
+model = "claude-haiku-5-5"
+effort = "low"                   # set to "" for models that do not accept effort
+max_tokens = 2000
+context_messages = 30
+# system_prompt_file = "prompts/system.txt"     # your own prompt, relative to this file
+# bot_prompt_file = "prompts/bots.txt"
+
+[limits]
+human_calls_per_hour = 60        # model calls triggered by people
+bot_replies_per_hour = 20        # replies to other bots
+bot_min_gap_seconds = 10
+max_bot_rounds = 4               # bot replies (and forwards) in a chat until an allowed person speaks again
+
+notify_per_hour = 10             # private messages to you about requests queued by others (0 = off)
+
+[switchboard]
+enabled = false                  # forward messages between peer bots that cannot see each other
+direct_bots = []                 # bots that already see the others' messages; nothing is forwarded to or from them
+per_hour = 12
+min_gap_seconds = 5
+max_depth = 3
+
+[storage]
+data_dir = "data"                # database and audit log; use a local folder, not a cloud-synced one
+
+# [messages]                     # change the fixed replies, for example into your own language
+# queued = "已記低（#{id}）。聊天入面唔會執行任何嘢，要機主喺電腦批。"
+# also_queued = "（亦已記低做 #{id}，等機主喺電腦睇。）"
+# failed = "而家答唔到，請遲啲再試。"
+# notify = "有一單等緊你（#{id}，{who}）。喺電腦行：python -m relay queue"

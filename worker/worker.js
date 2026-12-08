@@ -5,7 +5,9 @@
 // What it does:
 //   1. Accepts only POST requests whose X-Telegram-Bot-Api-Secret-Token header
 //      matches env.TG_SECRET (the secret_token you passed to setWebhook).
-//   2. Optionally drops updates from chats / users that are not allowlisted.
+//   2. Drops every update whose sender is not in ALLOWED_USER_IDS. If
+//      ALLOWED_CHAT_IDS is empty only private chats pass; otherwise only the
+//      listed chats (list your private chat there too).
 //   3. Optionally, in groups, forwards only messages that @mention the bot
 //      (or reply to it), so the bot is not woken by every group message.
 //   4. Forwards the Telegram update JSON to env.ROUTINE_WEBHOOK_URL in the
@@ -25,10 +27,10 @@
 //                        Default "Bearer " (note the space). Set to "" for none.
 //     -> CHECK THE GROK BOT ROUTINE PANEL / DOCS for the exact header name and
 //        format your routine's sender key expects, and set these two to match.
+//   ALLOWED_USER_IDS     (var, required) comma list of sender user ids to accept,
+//                        e.g. "<OWNER_TELEGRAM_ID>". Empty = NOTHING is forwarded.
 //   ALLOWED_CHAT_IDS     (var, optional) comma list of chat ids to accept,
-//                        e.g. "<OWNER_TELEGRAM_ID>,<GROUP_CHAT_ID>". Empty = any chat.
-//   ALLOWED_USER_IDS     (var, optional) comma list of sender user ids to accept,
-//                        e.g. "<OWNER_TELEGRAM_ID>". Empty = any sender.
+//                        e.g. "<OWNER_TELEGRAM_ID>,<GROUP_CHAT_ID>". Empty = private chats only.
 //   BOT_USERNAME         (var, optional) your bot's username without "@".
 //                        If set, group messages are forwarded only when they
 //                        contain "@<BOT_USERNAME>" or reply to the bot.
@@ -89,16 +91,24 @@ export default {
     const chatId = String(chat.id ?? "");
     const fromId = String(from.id ?? "");
 
-    const allowedChats = list(env.ALLOWED_CHAT_IDS);
-    if (allowedChats.length && !allowedChats.includes(chatId)) return new Response("ok");
-
+    // Deny by default: the bot behind this Worker may be able to act, so strangers must never reach it.
     const allowedUsers = list(env.ALLOWED_USER_IDS);
-    if (allowedUsers.length && !allowedUsers.includes(fromId)) return new Response("ok");
+    if (!allowedUsers.length) {
+      console.log("relay: ALLOWED_USER_IDS is not set, nothing is forwarded");
+      return new Response("ok");
+    }
+    if (!allowedUsers.includes(fromId)) return new Response("ok");
+
+    const allowedChats = list(env.ALLOWED_CHAT_IDS);
+    if (allowedChats.length ? !allowedChats.includes(chatId) : chat.type !== "private") return new Response("ok");
 
     const isGroup = chat.type === "group" || chat.type === "supergroup";
     const botName = String(env.BOT_USERNAME || "").replace(/^@/, "").toLowerCase();
     if (isGroup && botName && !isCallback) {
-      const mentioned = text.toLowerCase().includes("@" + botName);
+      // "@mybot" must not match "@mybot2" or the address "foo@mybot", but "/ask@mybot" counts.
+      // Usernames only contain a-z, 0-9 and _.
+      const at = "@" + botName.replace(/[^a-z0-9_]/g, "") + "(?![a-z0-9_])";
+      const mentioned = new RegExp("(?:(?<![a-z0-9_.+-])|(?<=(?:^|\\s)/[a-z0-9_]+))" + at, "i").test(text);
       const rt = msg.reply_to_message || {};
       const repliesToBot = !!(rt.from && rt.from.is_bot && String(rt.from.username || "").toLowerCase() === botName);
       if (!mentioned && !repliesToBot) return new Response("ok");

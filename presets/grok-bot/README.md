@@ -1,0 +1,30 @@
+# Telegram Switchboard: a preset for Grok Bot
+
+A ready-to-load setup for a Grok Bot that answers a Telegram bot. It pairs with the Cloudflare Worker in this repo (`../../worker/worker.js`): Telegram calls the Worker, the Worker checks the secret header and allowlists, then forwards the update to a Grok Bot routine's webhook. The woken bot is a switchboard. Its one job is to hand work to your other bots and report back on Telegram. It is instructed never to do the work itself.
+
+> ⚠️ These are **instructions to a bot that may be able to act**, not limits enforced by code. The Python relay's safety features do not apply here. Read [`SAFETY.md`](SAFETY.md) and the warning in [`../../worker/SKILL.md`](../../worker/SKILL.md) first.
+
+Why a Worker: a Grok Bot routine webhook is understood to accept only Bearer or HMAC auth, while Telegram authenticates with an `X-Telegram-Bot-Api-Secret-Token` header. The Worker translates one into the other. (Not verified here; see `TESTED.md`.)
+
+Not affiliated with or endorsed by Telegram, xAI or Cloudflare.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `bot-instructions.md` | Name and description text to create the switchboard bot. |
+| `webhook-routine-prompt.md` | Saved prompt for the routine with a webhook trigger. |
+| `LOAD-STEPS.md` | Step-by-step setup, with the steps only you can do marked **[YOU]**. |
+| `SAFETY.md` | The safety rules built into the prompt, the Worker settings and the setup. |
+| `TESTED.md` | What has and has not been tested, including the bot share/export template. |
+| `tools/tg_payload.py` | Builds Telegram API payloads from files with a JSON writer, so message text never goes on a command line. |
+| `test/payload-hostile-test.sh` | Offline check that hostile text reaches a local server byte for byte and runs nothing. |
+| `test/worker-local-test.mjs` | Local check of `../../worker/worker.js` with a mocked network. No accounts needed. |
+
+All values are placeholders in `{{DOUBLE_BRACES}}`. The table in `LOAD-STEPS.md` maps each one to the names `../../worker/SKILL.md` and `../../worker/worker.js` use. Never commit real values.
+
+Read `../../AGENTS.md` and the warning at the top of `../../worker/SKILL.md` before you deploy. They list the Worker's limits.
+
+## Licence
+
+Same as the rest of this repository: see [`../../LICENSE.md`](../../LICENSE.md).

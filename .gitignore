@@ -1,0 +1,9 @@
+.env
+config.toml
+data/
+__pycache__/
+*.pyc
+.private-denylist.txt
+wrangler.jsonc
+wrangler.toml
+.wrangler/

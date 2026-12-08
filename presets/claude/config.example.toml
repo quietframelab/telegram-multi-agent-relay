@@ -1,0 +1,35 @@
+# Chat bot preset. Copy to config.toml in the repository root (config.toml is git-ignored).
+# Secrets never go here. Put them in .env next to config.toml, typed by you:
+#   TELEGRAM_BOT_TOKEN=...
+#   ANTHROPIC_API_KEY=...      (backend "api" only)
+
+[bot]
+username = "your_relay_bot"      # your bot's username, without @
+
+[access]
+owner_id = 0                     # filled in by: python -m relay pair
+allowed_user_ids = []            # other people. Needs backend "api".
+allowed_chat_ids = []            # groups, from: python -m relay pair. Needs backend "api".
+peer_bots = []                   # other bots' usernames, in those groups
+
+[chat]
+backend = "echo"                 # start here (no model, no cost), then "api" or "cli"
+model = "claude-haiku-5-5"
+effort = "low"
+max_tokens = 2000
+context_messages = 30
+system_prompt_file = "presets/claude/prompts/chat.txt"
+bot_prompt_file = "presets/claude/prompts/other_bots.txt"
+
+[limits]
+human_calls_per_hour = 60
+bot_replies_per_hour = 20
+bot_min_gap_seconds = 10
+max_bot_rounds = 4               # then bots get no reply until an allowed person speaks
+notify_per_hour = 10             # notices to you about requests queued by others (0 = off)
+
+[switchboard]
+enabled = false
+
+[storage]
+data_dir = "data"                # chat text is stored here unencrypted; keep it out of synced folders
