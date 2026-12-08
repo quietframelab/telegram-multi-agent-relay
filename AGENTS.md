@@ -94,6 +94,7 @@ See "Known limitations and warnings" in [README.md](README.md). In short:
 - Delivery can duplicate a reply after a crash, and can drop a message that cannot be stored.
 - The owner is told once about a request queued by someone else, within an hourly limit, with no reminders. Do not assume the owner has seen it, and do not chase them through chat.
 - Nothing restarts the relay after a crash or reboot.
+- Worker: quoted or pinned text written by someone who is not on `ALLOWED_USER_IDS` (and is not this bot) is removed before forwarding; text a person forwards themselves is not. In a group, with `BOT_USERNAME` set, a button press is forwarded only under this bot's own message.
 - Worker: button presses from allowed users are forwarded, and so are edited messages if setWebhook asks for them (the guides here no longer do). An edit has a new `update_id`, so ignore edits or one request runs twice. Channel posts have no sender and are not forwarded.
 - Worker: without `BOT_USERNAME`, every group message from an allowed user is forwarded. There is no rate limit and no de-duplication.
 - Worker: it answers Telegram before forwarding. If forwarding fails, the message is not retried and is lost.

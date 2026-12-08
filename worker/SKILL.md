@@ -167,7 +167,8 @@ curl -s "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" \
 ## Group-chat behaviour
 
 - **Privacy mode is on by default.** In a group, the bot then receives only commands, @mentions of the bot, and replies to its messages. Bots that are group admins get every message. You can turn privacy off with BotFather `/setprivacy`, but you must remove the bot and add it again for the change to apply. Telegram recommends leaving it on unless you really need it. (See the [Bot features docs](https://core.telegram.org/bots/features#privacy-mode).)
-- Set `BOT_USERNAME` so the Worker forwards group messages only when they contain `@<BOT_USERNAME>` or reply to the bot. This guards against privacy mode being off, or the bot being an admin.
+- Set `BOT_USERNAME` so the Worker forwards group messages only when they contain `@<BOT_USERNAME>` or reply to the bot. This guards against privacy mode being off, or the bot being an admin. Button presses in a group are then forwarded only under this bot's own messages.
+- Quoted or pinned text written by someone who is not on `ALLOWED_USER_IDS` (and is not this bot) is removed before forwarding. Without `BOT_USERNAME` the Worker cannot recognise the bot, so the bot's own quoted words are removed too.
 - Reply with `sendMessage` and `reply_parameters: {"message_id": <id>}`. Current Bot API docs use `reply_parameters` for replies. Use the `message_id` from the update the bot received: in basic groups, the message number a person sees in their client may not match the bot's `message_id`.
 - With several bots in one group, give each one its own allowlist and mention rule, so a single message isn't answered by all of them.
 

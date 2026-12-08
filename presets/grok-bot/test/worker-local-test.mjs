@@ -30,7 +30,7 @@ async function run(name, { env = FULL, method = "POST", secret = "s3cret", body,
 
 const dm = (from = 111, chat = from, extra = {}) => ({ update_id: 1, message: { message_id: 5, from: { id: from, is_bot: false }, chat: { id: chat, type: "private" }, text: "hi", ...extra } });
 const grp = (text, from = { id: 111, is_bot: false }, extra = {}, chat = -42) => ({ update_id: 2, message: { message_id: 6, from, chat: { id: chat, type: "supergroup" }, text, ...extra } });
-const cb = (chat = -42, type = "supergroup") => ({ update_id: 4, callback_query: { id: "c", from: { id: 111 }, message: { message_id: 7, chat: { id: chat, type }, text: "" } } });
+const cb = (chat = -42, author = "mybot") => ({ update_id: 4, callback_query: { id: "c", from: { id: 111 }, message: { message_id: 7, from: { id: 9, is_bot: true, username: author }, chat: { id: chat, type: "supergroup" }, text: "" } } });
 
 await run("GET returns 200, no forward", { method: "GET", expectForward: false });
 await run("no secret header -> 403", { secret: null, body: dm(), expectStatus: 403, expectForward: false });
@@ -56,7 +56,8 @@ await run("unlisted bot dropped", { body: grp("@mybot hi", { id: 777, is_bot: tr
 await run("listed bot with mention forwarded, is_bot=true", { env: { ...FULL, ALLOWED_USER_IDS: "111,777" }, body: grp("@mybot hi", { id: 777, is_bot: true }), expectForward: true });
 await run("listed bot without mention dropped", { env: { ...FULL, ALLOWED_USER_IDS: "111,777" }, body: grp("hi all", { id: 777, is_bot: true }), expectForward: false });
 await run("edited message still forwarded", { body: { update_id: 3, edited_message: dm().message }, expectForward: true });
-await run("button press skips mention filter", { body: cb(), expectForward: true });
+await run("button press under this bot's message forwarded", { body: cb(), expectForward: true });
+await run("button press under another bot's message dropped", { body: cb(-42, "otherbot"), expectForward: false });
 await run("button press in non-listed chat dropped", { body: cb(-77), expectForward: false });
 await (async () => { const saved = BASE.ROUTINE_KEY; BASE.ROUTINE_KEY = ""; await run("missing ROUTINE_KEY: 200, no forward", { body: dm(), expectForward: false }); BASE.ROUTINE_KEY = saved; })();
 

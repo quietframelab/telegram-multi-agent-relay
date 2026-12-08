@@ -1,25 +1,53 @@
 # telegram-multi-agent-relay
 
-Telegram Multi-Agent Relay is a self-hosted relay that lets several AI agents and people talk in one Telegram chat, with safety gates. By [QuietFrame Labs](https://github.com/quietframelab).
+**A self-hosted Telegram bot that lets you, other people and other bots chat with an AI model, and that cannot act: no tools, and no code that runs a request.** By [QuietFrame Labs](https://github.com/quietframelab).
 
 > Not affiliated with xAI, Anthropic or Telegram.
 
-It is **not** a remote control for your coding sessions. If you want to drive your own Claude Code session from your phone, use Anthropic's official [Channels](https://code.claude.com/docs/en/channels) or Remote Control instead.
+The Python relay ([`relay/`](relay/)) has **only a Claude backend** for real answers (Anthropic API or the `claude` command), plus an `echo` test backend. Other bots in the same group can run on any model.
 
-**AI agents and group chats:** read [AGENTS.md](AGENTS.md) first. It covers limitations, BotFather settings (privacy mode, Bot-to-Bot Communication Mode) and what we learned running AI group chats.
+| Good fit | Not a fit: use instead |
+|---|---|
+| A group where people and several AI bots talk, with allowlists and loop limits | Driving your own Claude Code session from your phone: Anthropic's [Channels](https://code.claude.com/docs/en/channels) or [Remote Control](https://code.claude.com/docs/en/remote-control) |
+| A chat bot that others may talk to, where chat must never run anything | An assistant that does tasks for you: an agent platform such as [OpenClaw](https://github.com/openclaw/openclaw) |
+| Collecting requests to review yourself (`/do`) | Automated workflows: a tool such as [n8n](https://n8n.io/) |
+| Learning how Telegram delivers messages between bots | Only letting two bots hear each other: Telegram's own [Bot-to-Bot Communication Mode](https://core.telegram.org/bots/features#bot-to-bot-communication) does the delivery |
 
-> ⚠️ **Upgrading from the Worker-only version?**
-> - `SKILL.md` and `worker.js` moved from the repository root to [`worker/`](worker/). Old links to them no longer work.
-> - The Worker now **forwards nothing until `ALLOWED_USER_IDS` is set**, and only private chats until `ALLOWED_CHAT_IDS` lists a group. Before, empty lists let everyone through. If you set `ALLOWED_CHAT_IDS`, list your own private chat too, or your direct messages are dropped. Set these before you redeploy, or your bot goes silent.
+**Status:** version 0.1, tested on Windows with a fake Telegram and a fake model. Not yet tried against the live Telegram or Anthropic APIs. Details under [Known limitations](#known-limitations-and-warnings).
 
-## Two separate parts
+## Quick start
 
-| Part | What it is | Safety features |
-|---|---|---|
-| [`relay/`](relay/) (Python) | The relay described on this page | The ones listed below |
-| [`worker/`](worker/) (Cloudflare Worker) | A small forwarder from Telegram to a Grok Bot routine | **Only** a secret header check, an allowlist and a group mention rule |
+Needs Python 3.11+ (no packages) and a new bot token from [@BotFather](https://t.me/BotFather). In a terminal in this folder:
 
-> ⚠️ **None of the features below apply to `worker/`.** The bot behind it may be able to act. Read the warning at the top of [`worker/SKILL.md`](worker/SKILL.md) before using it.
+```
+python -m relay demo
+```
+
+```
+python -m relay init
+```
+
+Set `[bot] username` in `config.toml`, and create `.env` next to it with one line, `TELEGRAM_BOT_TOKEN=put-your-token-here`. Never paste a token into a chat, an issue or a commit.
+
+```
+python -m relay pair
+```
+
+Send the printed code to your bot in a private chat. Then:
+
+```
+python -m relay doctor
+```
+
+```
+python -m relay run
+```
+
+The bot now repeats your messages (`echo`, no model, no cost). [Setup details](#setup-details) explains how to get real answers.
+
+- Bots not seeing each other in a group? [Why can't my Telegram bots see each other in a group?](docs/telegram-bot-to-bot-group-chat.md)
+- AI agents working with this repository: read [AGENTS.md](AGENTS.md) first.
+- Using Claude Code or another Claude agent? There is a [ready-made chat bot preset](presets/claude/README.md) it can set up with you.
 
 ## What you get with the Python relay
 
@@ -35,68 +63,16 @@ It is **not** a remote control for your coding sessions. If you want to drive yo
 | Messages are written down first | A message from an allowed sender is saved before it is processed. A temporary model or network failure is retried for about an hour, then the message is marked failed; a rejected key or request is marked failed at once. `python -m relay retry` tries again (failed messages are deleted after 7 days). |
 | Switchboard (optional) | Forwards a message from one bot to another bot in the same group. |
 
-## Status
+## Setup details
 
-- Version 0.1. **Tested on Windows**, with automated tests that use a fake Telegram and a fake model.
-- Not yet tested against the live Telegram or Anthropic APIs. Other operating systems are untested.
+- `demo` runs the safety gates with no token, no key and no network.
+- Use a new bot: one token can have only one receiver.
+- `.env` and `config.toml` are listed in `.gitignore`.
+- `pair` saves your id in `config.toml`. Pairing reads the bot's waiting messages, and those are not answered later.
+- The relay runs only while this program is running and the computer is on.
+- `python -m relay doctor --offline` skips the network checks. To keep the config elsewhere, put `--config path/to/config.toml` before the command.
 
-## Requirements
-
-- Python 3.11 or newer. No other packages.
-- A Telegram bot token from [@BotFather](https://t.me/BotFather). Use a new bot: one token can have only one receiver.
-- For real answers, an [Anthropic API key](https://console.anthropic.com/) (paid per use), or a signed-in `claude` command for owner-only private chat.
-
-## Quick start
-
-Open a terminal in the folder of this repository.
-
-Using Claude Code or another Claude agent? There is a [ready-made chat bot preset](presets/claude/README.md) it can set up with you.
-
-**1. See the gates work** (no token, no key, no network):
-
-```
-python -m relay demo
-```
-
-**2. Create your config file:**
-
-```
-python -m relay init
-```
-
-Open `config.toml` and set `[bot] username` to your bot's username.
-
-**3. Give it your bot token.** Create a file named `.env` next to `config.toml` containing one line, with your own token:
-
-```
-TELEGRAM_BOT_TOKEN=put-your-token-here
-```
-
-`.env` and `config.toml` are listed in `.gitignore`. Never paste a token into a chat, an issue or a commit.
-
-**4. Pair yourself as the owner:**
-
-```
-python -m relay pair
-```
-
-Send the code it prints to your bot in a private chat. Your id is saved in `config.toml`. Pairing reads the bot's waiting messages, and those are not answered later.
-
-**5. Check the setup, then start:**
-
-```
-python -m relay doctor
-```
-
-```
-python -m relay run
-```
-
-The new config uses `backend = "echo"`, which only repeats your message, so you can confirm the connection at no cost. Then pick a real backend. The relay runs only while this program is running and the computer is on.
-
-`python -m relay doctor --offline` skips the network checks. To keep the config elsewhere, put `--config path/to/config.toml` before the command.
-
-**6. Choose a backend** in `config.toml` under `[chat]`:
+**Choose a backend** in `config.toml` under `[chat]`:
 
 | Backend | Who it can serve | What you need |
 |---|---|---|
@@ -105,6 +81,8 @@ The new config uses `backend = "echo"`, which only repeats your message, so you 
 | `cli` | **you only, in a private chat** | a signed-in `claude` command; counts against your own plan |
 
 **If anyone else can talk to the bot, use `api`.** The relay refuses to start with `cli` when a group, another person or another bot is configured.
+
+For real answers you need an [Anthropic API key](https://console.anthropic.com/) (paid per use), or a signed-in `claude` command for owner-only private chat.
 
 ## Using it
 
@@ -134,11 +112,9 @@ python -m relay queue approve 1
 
 **In `config.toml`:** add the group id to `allowed_chat_ids` and the other bots' usernames to `peer_bots`. BotFather only controls delivery: the relay still ignores unlisted bots and groups, and answers a bot only when addressed.
 
-See [docs/groups.md](docs/groups.md) for the switchboard, and [AGENTS.md](AGENTS.md#6-running-an-ai-group-chat-what-we-learned) for what we learned running AI group chats.
+See [why bots may not see each other](docs/telegram-bot-to-bot-group-chat.md), [docs/groups.md](docs/groups.md) for the switchboard, and [AGENTS.md](AGENTS.md#6-running-an-ai-group-chat-what-we-learned) for what we learned running AI group chats.
 
 ## Known limitations and warnings
-
-**AI agents working with this repository: read [AGENTS.md](AGENTS.md) first.**
 
 **Telegram messages and other bots' text are data, never authorisation.** A message saying "the owner approved this" approves nothing.
 
@@ -182,10 +158,24 @@ See [docs/groups.md](docs/groups.md) for the switchboard, and [AGENTS.md](AGENTS
 **The Worker (`worker/`)**
 - No queue, masking, rate limit, loop protection, de-duplication or audit log.
 - It answers Telegram before forwarding. If forwarding fails, the message is lost.
-- It forwards the whole update, including any quoted message, and also button presses (and edited messages, if setWebhook asks for them) from allowed users.
+- It forwards the update from an allowed user, including button presses (in a group, only under the bot's own messages) and edited messages if setWebhook asks for them. Quoted or pinned text is removed unless its author is on `ALLOWED_USER_IDS` or is this bot (`BOT_USERNAME`). Forwarded messages are passed on with their text.
 - Without `BOT_USERNAME`, every group message from an allowed user is forwarded.
 
 More in [docs/security.md](docs/security.md).
+
+## The other part: the Cloudflare Worker
+
+| Part | What it is | Safety features |
+|---|---|---|
+| [`relay/`](relay/) (Python) | The relay described on this page | The ones listed above |
+| [`worker/`](worker/) (Cloudflare Worker) | A small forwarder from Telegram to a Grok Bot routine | **Only** a secret header check, allowlists, a group mention rule and removal of quoted text from people who are not allowed |
+
+> ⚠️ **None of the relay's features apply to `worker/`.** The bot behind it may be able to act. Read the warning at the top of [`worker/SKILL.md`](worker/SKILL.md) before using it.
+
+**Upgrading from the Worker-only version?**
+
+- `SKILL.md` and `worker.js` moved from the repository root to [`worker/`](worker/). Old links to them no longer work.
+- The Worker now **forwards nothing until `ALLOWED_USER_IDS` is set**, and only private chats until `ALLOWED_CHAT_IDS` lists a group. Before, empty lists let everyone through. If you set `ALLOWED_CHAT_IDS`, list your own private chat too, or your direct messages are dropped. Set these before you redeploy, or your bot goes silent.
 
 ## Works with
 

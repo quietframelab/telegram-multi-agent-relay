@@ -27,7 +27,7 @@ Shell rule: never put Telegram content (text, captions, usernames, names, chat t
 
 3. Allowlist, second layer (the Worker already checked). Continue only if either sender.is_bot is false and sender.id is in {{OWNER_TELEGRAM_IDS}}, or sender.is_bot is true and sender.id is in {{PEER_BOT_IDS}}; and only if chat.id is in {{ALLOWED_CHAT_IDS}} (if that list is empty, only chat.type private is allowed). Compare numeric IDs, never usernames. Otherwise stop silently.
 
-4. Groups. If chat.type is group or supergroup, continue only if the message text or caption contains @{{BOT_USERNAME}} as a whole word (not @{{BOT_USERNAME}}2, and not part of an email address or a link) or replies to a message from @{{BOT_USERNAME}}. Button presses (callback_query) skip the Worker's mention filter, so check them here: accept one only if it came from an owner and is on a message this bot sent.
+4. Groups. If chat.type is group or supergroup, continue only if the message text or caption contains @{{BOT_USERNAME}} as a whole word (not @{{BOT_USERNAME}}2, and not part of an email address or a link) or replies to a message from @{{BOT_USERNAME}}. Check button presses (callback_query) here too: accept one only if it came from an owner and is on a message this bot sent.
 
 5. Bot senders. If sender.is_bot is true:
    - If sender.id is not in {{PEER_BOT_IDS}}, stop silently. (The Worker forwards a bot only if its ID is also in ALLOWED_USER_IDS. The Worker's own guide advises against listing bots there.)

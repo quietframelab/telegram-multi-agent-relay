@@ -10,7 +10,7 @@ Only **W** rules are enforced by code. **P** rules are instructions to a model: 
 - **W**: `ALLOWED_CHAT_IDS` is optional. Empty means private chats only. If you set it, only listed chats get through, so list your own private chat too.
 - **P**: the routine re-checks `sender.id` and `chat.id` against the owner and chat lists. Numeric IDs only, never usernames.
 - **W**: set `BOT_USERNAME`, so group messages are forwarded only on an exact @mention (`@{{BOT_USERNAME}}2` doesn't count) or a reply to the bot.
-- **P**: button presses (`callback_query`) skip the Worker's mention filter, so the prompt accepts them only from an owner, on a message this bot sent.
+- **P**: with `BOT_USERNAME` set, the Worker forwards a group button press (`callback_query`) only under this bot's own message. The prompt also accepts one only from an owner, on a message this bot sent.
 - Strangers get silence, not an error message.
 
 ## Edits and repeats

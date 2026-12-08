@@ -10,7 +10,8 @@
 //      listed chats (list your private chat there too).
 //   3. Optionally, in groups, forwards only messages that @mention the bot
 //      (or reply to it), so the bot is not woken by every group message.
-//   4. Forwards the Telegram update JSON to env.ROUTINE_WEBHOOK_URL in the
+//   4. Removes quoted or pinned text written by anyone who is not allowed.
+//   5. Forwards the Telegram update JSON to env.ROUTINE_WEBHOOK_URL in the
 //      background and returns 200 to Telegram straight away.
 //
 // Configuration (set with `npx wrangler secret put NAME` for secrets, or as
@@ -33,7 +34,9 @@
 //                        e.g. "<OWNER_TELEGRAM_ID>,<GROUP_CHAT_ID>". Empty = private chats only.
 //   BOT_USERNAME         (var, optional) your bot's username without "@".
 //                        If set, group messages are forwarded only when they
-//                        contain "@<BOT_USERNAME>" or reply to the bot.
+//                        contain "@<BOT_USERNAME>" or reply to the bot, and
+//                        button presses only under the bot's own messages.
+//                        Without it the bot's own quoted words are removed too.
 //
 // The Worker never logs the update body, tokens or keys.
 
@@ -72,6 +75,26 @@ function describe(update) {
   };
 }
 
+// A quoted or pinned message may be written by someone who is not allowed to reach the bot.
+// Keep it only if its author is allowed or is this bot; otherwise keep nothing but its number.
+function scrub(msg, allowedUsers, botName) {
+  if (!msg) return;
+  const trusted = (m) =>
+    !m.sender_chat && !!m.from &&
+    (allowedUsers.includes(String(m.from.id)) ||
+      (!!botName && !!m.from.is_bot && String(m.from.username || "").toLowerCase() === botName));
+  for (const key of ["reply_to_message", "pinned_message"]) {
+    if (msg[key] && !trusted(msg[key])) {
+      msg[key] = { message_id: msg[key].message_id };
+      if (key === "reply_to_message") delete msg.quote;
+    }
+  }
+  if (msg.external_reply) {
+    delete msg.external_reply; // a reply to another chat: its author cannot be checked
+    delete msg.quote;
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method !== "POST") return new Response("ok");
@@ -104,7 +127,11 @@ export default {
 
     const isGroup = chat.type === "group" || chat.type === "supergroup";
     const botName = String(env.BOT_USERNAME || "").replace(/^@/, "").toLowerCase();
-    if (isGroup && botName && !isCallback) {
+    if (isGroup && botName && isCallback) {
+      // The button version of "mention or reply": only buttons under this bot's own messages.
+      const own = !!(msg.from && msg.from.is_bot && String(msg.from.username || "").toLowerCase() === botName);
+      if (!own) return new Response("ok");
+    } else if (isGroup && botName) {
       // "@mybot" must not match "@mybot2" or the address "foo@mybot", but "/ask@mybot" counts.
       // Usernames only contain a-z, 0-9 and _.
       const at = "@" + botName.replace(/[^a-z0-9_]/g, "") + "(?![a-z0-9_])";
@@ -118,6 +145,10 @@ export default {
       // Misconfigured: say so in logs without printing any value.
       console.log("relay: ROUTINE_WEBHOOK_URL or ROUTINE_KEY is not set");
       return new Response("ok");
+    }
+
+    for (const m of [update.message, update.edited_message, update.callback_query && update.callback_query.message]) {
+      scrub(m, allowedUsers, botName);
     }
 
     const headerName = env.ROUTINE_AUTH_HEADER || "Authorization";

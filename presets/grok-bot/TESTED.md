@@ -6,8 +6,8 @@ The Worker tested is `worker/worker.js` as it is in this repository, offline, on
 
 ## Tested
 
-- **`worker/test.mjs`** (the Worker's own tests, fake values, no network), Node.js 24: `node --test worker/test.mjs`. 5 tests, 5 passed.
-- **`presets/grok-bot/test/worker-local-test.mjs`** (this preset's check of `worker/worker.js` with a mocked network), Node.js 24: `node presets/grok-bot/test/worker-local-test.mjs`. 27 cases, 27 passed:
+- **`worker/test.mjs`** (the Worker's own tests, fake values, no network), Node.js 24: `node --test worker/test.mjs`. 8 tests, 8 passed.
+- **`presets/grok-bot/test/worker-local-test.mjs`** (this preset's check of `worker/worker.js` with a mocked network), Node.js 24: `node presets/grok-bot/test/worker-local-test.mjs`. 28 cases, 28 passed:
   - GET gets 200, no forward. A missing or wrong `X-Telegram-Bot-Api-Secret-Token` gets 403. A malformed body gets 200, no forward.
   - With no allowlists set, nothing is forwarded: a stranger is dropped, and so is everyone else. Setting only `ALLOWED_CHAT_IDS` still forwards nothing.
   - An owner's DM is forwarded with `Authorization: Bearer <key>`, plus `source`, `update_id` and `sender.is_bot`. A stranger's DM, or an owner in a chat that isn't listed, is dropped.
@@ -15,7 +15,7 @@ The Worker tested is `worker/worker.js` as it is in this repository, offline, on
   - In a group: no mention is dropped. `@MyBot` (any letter case), `/ask@mybot`, a mention in a caption, and a reply to the bot are forwarded. `@mybot2` and an email-like `foo@mybot` are not taken as mentions.
   - A bot not in `ALLOWED_USER_IDS` is dropped. A listed bot is forwarded with `is_bot: true` only when it mentions this bot.
   - The Worker still forwards an edited message if Telegram sends one (so the routine must ignore it).
-  - Button presses skip the mention filter, but a button press in a chat that isn't listed is dropped.
+  - In a group, a button press is forwarded only under this bot's own message, and never in a chat that isn't listed.
   - With `ROUTINE_KEY` missing: 200, no forward.
 
   None of this touches Cloudflare, Telegram or Grok Bot.
