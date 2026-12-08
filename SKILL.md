@@ -1,5 +1,5 @@
 ---
-name: telegram-grok-bot-relay
+name: telegram-multi-agent-relay
 description: Use when you want a Telegram bot to wake a Grok Bot instantly (DMs and @mentions in a group) via a free Cloudflare Worker that relays Telegram webhooks to a routine's webhook trigger.
 ---
 

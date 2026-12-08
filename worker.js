@@ -1,4 +1,4 @@
-// telegram-grok-bot-relay: Cloudflare Worker (module syntax)
+// telegram-multi-agent-relay: Cloudflare Worker (module syntax)
 //
 // Telegram webhook  ->  this Worker  ->  Grok Bot routine webhook (wakes your bot)
 //

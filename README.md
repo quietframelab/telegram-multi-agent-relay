@@ -1,4 +1,4 @@
-# telegram-grok-bot-relay
+# telegram-multi-agent-relay
 
 Made by [QuietFrame Labs](https://github.com/quietframelab).
 
