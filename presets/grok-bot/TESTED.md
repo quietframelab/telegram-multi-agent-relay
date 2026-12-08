@@ -46,12 +46,12 @@ Two bots on the list (same day, private chat, a third test bot added to the same
   - With `ROUTINE_KEY` missing: 200, no forward.
 
   None of this touches Cloudflare, Telegram or Grok Bot.
-- **`presets/grok-bot/test/test_tg_switchboard.py`** (the reply tool, against a local server on 127.0.0.1, Python 3.11, Git Bash; on Windows set `BASH_FOR_TESTS` to Git Bash's `bash.exe` or two tests are skipped): `python -m unittest discover -s presets/grok-bot/test -p "test_*.py"`. 15 tests, 15 passed:
+- **`presets/grok-bot/test/test_tg_switchboard.py`** (the reply tool, against a local server on 127.0.0.1, Python 3.11, Git Bash; on Windows set `BASH_FOR_TESTS` to Git Bash's `bash.exe` or two tests are skipped): `python -m unittest discover -s presets/grok-bot/test -p "test_*.py"`. 16 tests, 16 passed:
   - Reply text with quotes, `$(…)`, backticks, quote-breaking sequences, an `EOF` line, the end word itself, `$TELEGRAM_BOT_TOKEN`, newlines and non-ASCII characters arrived byte for byte through a real bash here-document, and none of the injected commands ran.
   - The commands as printed in `webhook-routine-prompt.md` run as written.
   - Strangers, chats that aren't listed, unlisted bots and repeated updates are skipped. The reply goes to the chat that was claimed. The limits for bot senders hold.
   - A token belonging to another bot sends nothing. The token never appears in the output.
-  - A handed-over task that gets no answer gets one "still waiting" notice, then one "stopped waiting" notice, and nothing more. An answer stops the notices. Only a claimed update from a person can be handed over.
+  - A handed-over task that gets no answer gets one "still waiting" notice, then one "stopped waiting" notice, and nothing more. An answer stops the notices; an answer that Telegram rejects does not. Only a claimed update from a person can be handed over.
 
 ## Not tested
 

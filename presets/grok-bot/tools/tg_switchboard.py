@@ -266,9 +266,11 @@ def send(headers, text, cfg, now):
             record["turns"] += 1
             record["bot_replies"].append(now)
         entry["sends"] += 1
-        if headers.get("answer"):
-            entry["answered"] = True
-    return "sent: HTTP %s" % reply_to(token, entry, text)
+    status = reply_to(token, entry, text)
+    if headers.get("answer"):  # only once Telegram took it: a failed send must still get the overdue notices
+        with State() as state:
+            claimed(state, headers)["answered"] = True
+    return "sent: HTTP %s" % status
 
 
 def reply_to(token, entry, text):

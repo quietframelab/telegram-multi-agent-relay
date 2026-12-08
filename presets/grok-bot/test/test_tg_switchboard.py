@@ -30,7 +30,7 @@ class Server(BaseHTTPRequestHandler):
         else:
             Server.requests.append((self.path, json.loads(body)))
             answer = {"ok": True}
-        self.send_response(200)
+        self.send_response(500 if b"REJECT-ME" in body else 200)
         self.end_headers()
         self.wfile.write(json.dumps(answer).encode())
 
@@ -178,6 +178,14 @@ class Switchboard(unittest.TestCase):
         self.age_handoff(1, 60)
         self.assertEqual(self.run_tool("overdue", ""), (0, "idle"))
         self.assertEqual(len(Server.requests), 1)
+
+    def test_an_answer_telegram_rejects_does_not_stop_the_notices(self):
+        self.claim(1)
+        self.run_tool("handoff", "update_id: 1\n")
+        self.assertEqual(self.run_tool("send", "update_id: 1\nanswer: true\n| REJECT-ME\n"), (1, "failed: HTTP 500"))
+        self.age_handoff(1, 60)
+        self.assertEqual(self.run_tool("overdue", ""), (0, "notices sent: 1, still waiting: 0"))
+        self.assertTrue(Server.requests[-1][1]["text"].startswith("No answer"))
 
     def test_handoff_needs_a_claim_and_a_person(self):
         self.assertEqual(self.run_tool("handoff", "update_id: 1\n")[1], "skip: update was not claimed")
