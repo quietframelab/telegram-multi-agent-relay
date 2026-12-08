@@ -58,10 +58,11 @@ def find_claude():
     """Look on PATH only. shutil.which also searches the current folder on Windows, where anyone
     could have left a file called claude.cmd."""
     names = ("claude.exe", "claude.cmd") if os.name == "nt" else ("claude",)
-    here = os.path.normcase(os.getcwd())
+    # Compare real paths: the same folder can be reached through a link (on macOS, /var is one).
+    here = os.path.normcase(os.path.realpath(os.getcwd()))
     for folder in os.environ.get("PATH", "").split(os.pathsep):
         folder = folder.strip('"')
-        if not os.path.isabs(folder) or os.path.normcase(os.path.abspath(folder)) == here:
+        if not os.path.isabs(folder) or os.path.normcase(os.path.realpath(folder)) == here:
             continue
         for name in names:
             candidate = os.path.join(folder, name)

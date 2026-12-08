@@ -264,6 +264,25 @@ class CliLauncher(unittest.TestCase):
         with mock.patch.dict(os.environ, {"PATH": str(self.dir)}):
             self.assertTrue(find_claude().startswith(str(self.dir)))
 
+    def test_a_link_to_the_current_folder_is_not_used(self):
+        real, link = self.dir / "real", self.dir / "link"
+        real.mkdir()
+        for name in ("claude.cmd", "claude"):
+            (real / name).write_text("x", encoding="ascii")
+        if sys.platform == "win32":
+            import _winapi
+            _winapi.CreateJunction(str(real), str(link))  # needs no extra rights, unlike a symlink
+        else:
+            os.symlink(real, link)
+        old = os.getcwd()
+        os.chdir(real)
+        try:
+            with mock.patch.dict(os.environ, {"PATH": str(link)}):
+                self.assertIsNone(find_claude())
+        finally:
+            os.chdir(old)
+            os.rmdir(link) if sys.platform == "win32" else os.unlink(link)
+
     def test_model_name_is_restricted(self):
         path = self.dir / "config.toml"
         path.write_text('[bot]\nusername="my_bot"\n[chat]\nmodel=\'a" & calc\'\n', encoding="utf-8")
