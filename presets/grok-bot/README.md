@@ -4,7 +4,7 @@ A ready-to-load setup for a Grok Bot that answers a Telegram bot. It pairs with 
 
 > ⚠️ These are **instructions to a bot that may be able to act**, not limits enforced by code. The Python relay's safety features do not apply here. Read [`SAFETY.md`](SAFETY.md) and the warning in [`../../worker/SKILL.md`](../../worker/SKILL.md) first.
 
-Why a Worker: a Grok Bot routine webhook is understood to accept only Bearer or HMAC auth, while Telegram authenticates with an `X-Telegram-Bot-Api-Secret-Token` header. The Worker translates one into the other. (Not verified here; see `TESTED.md`.)
+Why a Worker: a Grok Bot routine webhook is understood to accept only Bearer or HMAC auth, while Telegram authenticates with an `X-Telegram-Bot-Api-Secret-Token` header. The Worker translates one into the other. (Bearer worked in a live run; see `TESTED.md`.)
 
 Not affiliated with or endorsed by Telegram, xAI or Cloudflare.
 
@@ -17,8 +17,8 @@ Not affiliated with or endorsed by Telegram, xAI or Cloudflare.
 | `LOAD-STEPS.md` | Step-by-step setup, with the steps only you can do marked **[YOU]**. |
 | `SAFETY.md` | The safety rules built into the prompt, the Worker settings and the setup. |
 | `TESTED.md` | What has and has not been tested, including the bot share/export template. |
-| `tools/tg_payload.py` | Builds Telegram API payloads from files with a JSON writer, so message text never goes on a command line. |
-| `test/payload-hostile-test.sh` | Offline check that hostile text reaches a local server byte for byte and runs nothing. |
+| `tools/tg_switchboard.py` | Checks each update (who, repeats, bot limits) and sends the reply. Needs only a shell and Python 3. |
+| `test/test_tg_switchboard.py` | Offline tests of the tool and of the commands in the prompt, including hostile reply text through a real shell. |
 | `test/worker-local-test.mjs` | Local check of `../../worker/worker.js` with a mocked network. No accounts needed. |
 
 All values are placeholders in `{{DOUBLE_BRACES}}`. The table in `LOAD-STEPS.md` maps each one to the names `../../worker/SKILL.md` and `../../worker/worker.js` use. Never commit real values.

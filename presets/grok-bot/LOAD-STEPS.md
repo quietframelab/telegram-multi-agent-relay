@@ -10,7 +10,7 @@ Never paste a token, key or webhook URL into a chat message. Paste secrets only 
 |---|---|---|
 | `{{BOT_USERNAME}}` | `<BOT_USERNAME>`, `BOT_USERNAME` | BotFather, step 1 |
 | `{{OWNER_TELEGRAM_IDS}}` | `<OWNER_TELEGRAM_ID>`, `ALLOWED_USER_IDS` | step 4 |
-| `{{PEER_BOT_IDS}}` | also added to `ALLOWED_USER_IDS` | only if you allow other bots (step 1) |
+| `{{PEER_BOT_IDS}}` | `peer_bot_ids` in `config.json`, also added to `ALLOWED_USER_IDS` | only if you allow other bots (step 1) |
 | `{{ALLOWED_CHAT_IDS}}` | `<GROUP_CHAT_ID>`, `ALLOWED_CHAT_IDS` | step 4 |
 | `{{WEBHOOK_URL}}` | `<ROUTINE_WEBHOOK_URL>`, `ROUTINE_WEBHOOK_URL` | routine panel, step 5 |
 | `{{SENDER_KEY}}` | `<ROUTINE_SENDER_KEY>`, `ROUTINE_KEY` | routine panel, step 5 |
@@ -30,7 +30,7 @@ Never paste a token, key or webhook URL into a chat message. Paste secrets only 
 
 1. In Telegram, open @BotFather and send `/newbot`. Pick a display name and a username ending in `bot`. That username is `{{BOT_USERNAME}}`.
 2. BotFather shows the bot token. Don't send it anywhere yet. You paste it in step 3.
-3. Leave privacy mode on (the default) unless you need every group message. If you change `/setprivacy`, remove the bot from the group and add it again.
+3. Privacy mode is on by default. In our live test a plain `@{{BOT_USERNAME}}` in a group did not arrive while it was on; `/ask@{{BOT_USERNAME}} …` did. For plain mentions, turn it off with `/setprivacy` (the Worker still drops messages without a mention). After changing it, remove the bot from the group and add it again.
 4. Only if bots must talk to bots in a group: turn on Bot-to-Bot Communication Mode in BotFather, and add the other bot's numeric ID to both `ALLOWED_USER_IDS` and `{{PEER_BOT_IDS}}`. See `../../AGENTS.md`. The Worker's guide (`../../worker/SKILL.md`) advises against listing bots at all, and the preset ignores bot senders by default.
 
 ## 2. Create the switchboard bot in Grok Bot
@@ -67,11 +67,11 @@ It should print `true` and `{{BOT_USERNAME}}`.
 2. **[YOU]** Open the routine panel. Find the webhook URL and the sender key. Check how the key must be sent: the Worker supports one header plus a prefix, which is Bearer (`Authorization: Bearer <key>`) by default. It does not do HMAC signing, so pick Bearer if the panel offers a choice.
 3. **[YOU]** Ask the bot to request two secrets, `ROUTINE_WEBHOOK_URL` and `ROUTINE_KEY`, and paste the URL and key into the encrypted boxes. Don't paste them into chat.
 
-4. Ask the bot to set up its work folder for replies (`{{WORK_DIR}}` in the prompt):
+4. Ask the bot to set up its work folder (`{{WORK_DIR}}` in the prompt):
    ```bash
-   mkdir -p {{WORK_DIR}}/out && cp <path-to-this-repo>/presets/grok-bot/tools/tg_payload.py {{WORK_DIR}}/
+   mkdir -p {{WORK_DIR}} && cp <path-to-this-repo>/presets/grok-bot/tools/tg_switchboard.py {{WORK_DIR}}/
    ```
-   The routine uses `tg_payload.py` to build every Telegram API payload from files, so message text never goes on a command line.
+   Then have it create `{{WORK_DIR}}/config.json` as shown in `webhook-routine-prompt.md`, with your bot's username and your IDs. If the bot's computer already holds another bot's token in `TELEGRAM_BOT_TOKEN`, set `token_env` to a new name and request the secret under that name.
 
 If you ever delete and re-create the routine, it gets a new URL and key. Repeat this step and step 8.
 
@@ -155,7 +155,7 @@ Ask the bot to run each check and report only status lines:
    curl -s -o /dev/null -w "%{http_code}\n" -X POST "{{WORKER_URL}}" -d '{}'
    ```
 3. **[YOU]** DM the bot from an owner account. The routine should run and the bot should reply to your message.
-4. **[YOU]** In the group, post without an @mention (nothing happens), then with `@{{BOT_USERNAME}}` (it replies). Skip this if you have no group.
+4. **[YOU]** In the group, post without an @mention (nothing happens), then with `/ask@{{BOT_USERNAME}} hello` (it replies). A plain `@{{BOT_USERNAME}}` also gets a reply if you turned privacy mode off (step 1). Skip this if you have no group.
 5. **[YOU]** Message the bot from an account that isn't an owner. Nothing happens.
 6. **[YOU]** Edit an earlier message. Nothing should happen.
 7. **[YOU]** DM the bot a message with shell characters in it, for example quotes, `$(id)`, a backtick pair and two lines. Nothing should run, and if the bot quotes your text back it should arrive exactly as you typed it.

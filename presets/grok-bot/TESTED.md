@@ -2,7 +2,19 @@
 
 "Tested" here means it was actually run, with the result shown. Everything else is under "Not tested".
 
-The Worker tested is `worker/worker.js` as it is in this repository, offline, on Windows. If it changes, re-run the tests. No part of this preset has been run on a real Grok Bot.
+Offline tests ran on Windows. One live run (Telegram, a deployed Cloudflare Worker, a real Grok Bot routine) was done on 2026-12-08. The Worker is `worker/worker.js` and the reply tool is `tools/tg_switchboard.py`, both as they are in this repository. If either changes, re-run the tests.
+
+## Tried live (2026-12-08, one new bot, one owner, one private test group)
+
+- The Worker was deployed with Wrangler from a Windows computer. GET got 200, a POST without the secret header got 403.
+- The routine accepted the Worker's `Authorization: Bearer <key>`.
+- The routine run had a shell and no file-writing tool. It ran `tg_switchboard.py` on the Grok Bot computer.
+- A private message got an answer, sent as a reply to it.
+- The same update posted to the Worker twice got one answer, so `state.json` was kept between runs.
+- In the group with privacy mode on: `/ask@bot …` got an answer. A plain `@bot …` never reached the Worker. A message without a mention got nothing.
+- In the group with privacy mode off (bot removed and added again): a plain `@bot …` got an answer. A message without a mention reached the Worker and got nothing.
+- One `/start@bot` got no answer and we did not find out why. A later one was answered.
+- An earlier try sent a reply with another bot's token, held on the same Grok Bot computer. The tool now asks Telegram whose token it has before sending; the refusal itself has only been run in the offline tests.
 
 ## Tested
 
@@ -19,24 +31,20 @@ The Worker tested is `worker/worker.js` as it is in this repository, offline, on
   - With `ROUTINE_KEY` missing: 200, no forward.
 
   None of this touches Cloudflare, Telegram or Grok Bot.
-- **The reply method in `webhook-routine-prompt.md` step 7** (`presets/grok-bot/test/payload-hostile-test.sh`, run in Git Bash on Windows with curl and `python3` pointing at Python 3.11, against a local server on 127.0.0.1). The test pulls the two fixed commands out of the prompt file and swaps only the Telegram base URL. 10 checks, 10 passed:
-  - Reply text with double and single quotes, `$(…)`, backticks, quote-breaking `'; … ; '` and `"; … ; "` sequences, a bare `EOF` line, `$TELEGRAM_BOT_TOKEN`, `${HOME}`, backslashes, `%s`, newlines and non-ASCII characters arrived byte for byte.
-  - None of the injected `touch` commands ran.
-  - `Content-Type` was `application/json`. The token appeared only in the URL path and not on stderr.
-  - The reply file, target file and temp payload file were all deleted.
-  - A string `chat_id` and a hostile `callback_query_id` were refused before anything was sent. A valid `answerCallbackQuery` was sent.
+- **`presets/grok-bot/test/test_tg_switchboard.py`** (the reply tool, against a local server on 127.0.0.1, Python 3.11, Git Bash): `python -m unittest discover -s presets/grok-bot/test -p "test_*.py"`. 12 tests, 12 passed:
+  - Reply text with quotes, `$(…)`, backticks, quote-breaking sequences, an `EOF` line, the end word itself, `$TELEGRAM_BOT_TOKEN`, newlines and non-ASCII characters arrived byte for byte through a real bash here-document, and none of the injected commands ran.
+  - The commands as printed in `webhook-routine-prompt.md` run as written.
+  - Strangers, chats that aren't listed, unlisted bots and repeated updates are skipped. The reply goes to the chat that was claimed. The limits for bot senders hold.
+  - A token belonging to another bot sends nothing. The token never appears in the output.
 
 ## Not tested
 
-- **The `jq` commands in `LOAD-STEPS.md` steps 7 and 8.** The contributor reports running them offline; they were not re-run here.
-- **The reply test and `tg_payload.py` on the Linux computer a Grok Bot uses.**
-- **End to end**: Telegram → Worker → routine → reply on Telegram. Not run with this preset or with the Worker's guide.
-- **Deploying the Worker to Cloudflare**, from a Grok Bot computer with `CLOUDFLARE_API_TOKEN` or from your own computer, and the one-command secret and setWebhook step in `LOAD-STEPS.md`.
+- **Live:** a stranger or a second person, an edited message, a message full of shell characters, a button press, a reply to the bot's message.
+- **Handing work to another bot.** The live routine had no dispatch targets.
+- **Bot senders and their loop limits** on a real Grok Bot. Bot-to-bot messaging through a live Worker is untested.
+- **The `jq` commands in `LOAD-STEPS.md` steps 7 and 8.** The contributor reports running them offline; they were not re-run here. The live run set the webhook with a different script.
+- **Deploying the Worker from the Grok Bot computer** with `CLOUDFLARE_API_TOKEN`.
 - **Calling the routine webhook straight from Telegram returns 401.** Reported, not reproduced.
-- **The sender key format.** The Worker defaults to `Authorization: Bearer <key>`. Routine webhooks are said to take Bearer or HMAC; the Worker can't do HMAC. Check your routine panel.
-- **Whether a routine run can keep a state file between runs**, which the `update_id` dedupe and loop counters rely on. If it can't, retried updates are not caught and bot senders are ignored.
-- **The bot-sender loop limits in the prompt.** The idea comes from a separate polling setup described in `../../AGENTS.md`; these prompt rules have not been run. Bot-to-bot messaging through a live Worker is untested.
-- **Whether a Grok Bot routine run has a file-writing tool** that writes reply text without going through the shell. The step 7 method depends on it. If there isn't one, the prompt tells the bot not to reply.
 - **The app notification for approvals.** How the switchboard alerts the owner depends on your Grok Bot app.
 - **Timing claims** in `../../worker/SKILL.md`: "wakes within seconds" and "fastest polling interval is 5 minutes".
 - **Grok Bot's share/export bot template.** A template copies a bot's setup, but secrets don't travel with it, and routines packed in a template are reported not to be created on import. Not verified end to end for this preset. Even with a template, you must re-add every secret (`TELEGRAM_BOT_TOKEN`, `ROUTINE_WEBHOOK_URL`, `ROUTINE_KEY`, `CLOUDFLARE_API_TOKEN`), create or check the webhook routine, and use its new URL and key. That's why this preset ships as plain files.

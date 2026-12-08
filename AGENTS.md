@@ -110,7 +110,7 @@ See "Known limitations and warnings" in [README.md](README.md). In short:
 
 ## 9. Not tested
 
-Real Anthropic API calls, switchboard delivery between real bots, a stranger or a second person on live Telegram, a live Cloudflare deployment, a live Grok routine, live use on macOS or Linux (the automated tests pass there), long unattended runs. What has been tried on live Telegram is listed in [README.md](README.md#known-limitations-and-warnings).
+Real Anthropic API calls, switchboard delivery between real bots, a stranger or a second person on live Telegram, live use on macOS or Linux (the automated tests pass there), long unattended runs. What has been tried on live Telegram is listed in [README.md](README.md#known-limitations-and-warnings), and for the Worker with a Grok routine in [presets/grok-bot/TESTED.md](presets/grok-bot/TESTED.md).
 
 The timing claims in `worker/SKILL.md` ("within seconds", the 5-minute fastest interval, about 288 runs a day) are unverified too.
 

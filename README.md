@@ -124,7 +124,7 @@ See [why bots may not see each other](docs/telegram-bot-to-bot-group-chat.md), [
 - `cli` backend, private chat: an ordinary answer, and two requests (a local detail, deleting a file) put in the queue instead of answered.
 
 **Not tested**
-- Real Anthropic API calls, switchboard delivery, a stranger or a second person on live Telegram, a live Cloudflare Worker deployment, a live Grok routine.
+- Real Anthropic API calls, switchboard delivery, a stranger or a second person on live Telegram, the `jq` setup commands for the Grok Bot preset. The Worker and a Grok Bot routine were tried live once: see [the preset's test notes](presets/grok-bot/TESTED.md).
 - Live use on macOS or Linux (the automated tests do pass there). Long unattended runs. Stopping with Ctrl+C during a real long poll.
 
 **Detection and masking are partial**
@@ -186,7 +186,7 @@ More in [docs/security.md](docs/security.md).
 ## Works with
 
 - **Claude** (Anthropic): the chat backend of the Python relay, through the API or the `claude` command.
-- **Grok Bot** (xAI): through the separate Worker in [`worker/`](worker/), without the relay's safety features. Not tested against a live deployment. A [setup preset for Grok Bot](presets/grok-bot/README.md) is included.
+- **Grok Bot** (xAI): through the separate Worker in [`worker/`](worker/), without the relay's safety features. Tried live once with the [setup preset for Grok Bot](presets/grok-bot/README.md); [what was and wasn't tested](presets/grok-bot/TESTED.md).
 - Other Telegram bots can be `peer_bots` in a group of the Python relay, whatever model they use.
 
 The two parts are independent. Do not point both at the same bot token.

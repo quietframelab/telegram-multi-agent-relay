@@ -31,3 +31,5 @@ jobs:
         run: node --test worker/test.mjs
       - name: Grok Bot preset, Worker cases
         run: node presets/grok-bot/test/worker-local-test.mjs
+      - name: Grok Bot preset, reply tool
+        run: python -m unittest discover -s presets/grok-bot/test -p "test_*.py"
