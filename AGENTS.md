@@ -90,6 +90,7 @@ These come from running our own Telegram bots on a separate polling setup, not o
 See "Known limitations and warnings" in [README.md](README.md). In short:
 
 - Only `/do` is guaranteed to reach the queue. Keyword detection misses many phrasings and languages, and over a rate or round limit other requests are not queued at all.
+- The `cli` backend's model sees the account email and a local path even with `--safe-mode`. Never widen `cli` beyond the owner.
 - Masking is partial. Chat text is stored and sent to the model provider unmasked, including quoted text from people outside the allowlist.
 - Delivery can duplicate a reply after a crash, and can drop a message that cannot be stored.
 - The owner is told once about a request queued by someone else, within an hourly limit, with no reminders. Do not assume the owner has seen it, and do not chase them through chat.
@@ -109,7 +110,7 @@ See "Known limitations and warnings" in [README.md](README.md). In short:
 
 ## 9. Not tested
 
-Real Anthropic API and `claude` command calls (including whether `--safe-mode` keeps all local customisation out of answers), switchboard delivery between real bots, a stranger or a second person on live Telegram, a live Cloudflare deployment, a live Grok routine, macOS, Linux, long unattended runs. What has been tried on live Telegram is listed in [README.md](README.md#known-limitations-and-warnings).
+Real Anthropic API calls, switchboard delivery between real bots, a stranger or a second person on live Telegram, a live Cloudflare deployment, a live Grok routine, macOS, Linux, long unattended runs. What has been tried on live Telegram is listed in [README.md](README.md#known-limitations-and-warnings).
 
 The timing claims in `worker/SKILL.md` ("within seconds", the 5-minute fastest interval, about 288 runs a day) are unverified too.
 

@@ -35,8 +35,8 @@ def run(path, offline=False, out=print):
         return 1
 
     check(cfg.username != config_mod.PLACEHOLDER_USERNAME, "bot username is set",
-          "set [bot] username in config.toml to your own bot's username")
-    check(cfg.owner_id > 0, "owner_id is set", "run: python -m relay pair")
+          "run: python -m relay setup")
+    check(cfg.owner_id > 0, "owner_id is set", "run: python -m relay setup")
     has_token = check(bool(config_mod.TOKEN_RE.fullmatch(token)), "TELEGRAM_BOT_TOKEN present and well formed",
                       "set the environment variable or put it in .env next to config.toml")
     if cfg.backend == "api":

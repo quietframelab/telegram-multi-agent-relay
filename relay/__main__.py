@@ -63,7 +63,7 @@ def cmd_run(cfg):
     if cfg.username == config_mod.PLACEHOLDER_USERNAME:
         raise config_mod.ConfigError("set [bot] username to your own bot's username")
     if cfg.owner_id <= 0:
-        raise config_mod.ConfigError("owner_id is not set. Run: python -m relay pair")
+        raise config_mod.ConfigError("owner_id is not set. Run: python -m relay setup")
     token = need_token(cfg)
     redactor = Redactor([token, config_mod.secret(cfg, "ANTHROPIC_API_KEY")])
     store = Store(cfg.data_path)

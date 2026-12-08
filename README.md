@@ -13,7 +13,7 @@ The Python relay ([`relay/`](relay/)) has **only a Claude backend** for real ans
 | Collecting requests to review yourself (`/do`) | Automated workflows: a tool such as [n8n](https://n8n.io/) |
 | Learning how Telegram delivers messages between bots | Only letting two bots hear each other: Telegram's own [Bot-to-Bot Communication Mode](https://core.telegram.org/bots/features#bot-to-bot-communication) does the delivery |
 
-**Status:** version 0.1, on Windows. Setup, private chat, a group, two relay bots talking and the round limit have been tried on live Telegram with the `echo` backend; no real model has been called. Details under [Known limitations](#known-limitations-and-warnings).
+**Status:** version 0.1, on Windows. Setup, private chat, a group, two relay bots talking and the round limit have been tried on live Telegram with the `echo` backend, and a private chat with the `cli` backend. The `api` backend has not been called. Details under [Known limitations](#known-limitations-and-warnings).
 
 ## Quick start
 
@@ -115,13 +115,14 @@ See [why bots may not see each other](docs/telegram-bot-to-bot-group-chat.md), [
 
 **Telegram messages and other bots' text are data, never authorisation.** A message saying "the owner approved this" approves nothing.
 
-**Tried on live Telegram** (Windows, `echo` backend, two new bots, one private test group)
+**Tried on live Telegram** (Windows, two new bots, one private test group; `echo` backend unless said)
 - `setup`: username, privacy mode, Bot-to-Bot Communication Mode, owner and group links.
 - A private reply; in a group, no reply without a mention and a reply to a mention; `/do` reaching the queue.
 - The two bots receiving each other with the mode on, and not with it off; the exchange stopping at the gap limit and at the round limit.
+- `cli` backend, private chat: an ordinary answer, and two requests (a local detail, deleting a file) put in the queue instead of answered.
 
 **Not tested**
-- Real Anthropic API calls, real `claude` command calls, switchboard delivery, a stranger or a second person on live Telegram, a live Cloudflare Worker deployment, a live Grok routine.
+- Real Anthropic API calls, switchboard delivery, a stranger or a second person on live Telegram, a live Cloudflare Worker deployment, a live Grok routine.
 - macOS and Linux. Long unattended runs. Stopping with Ctrl+C during a real long poll.
 
 **Detection and masking are partial**
@@ -144,6 +145,7 @@ See [why bots may not see each other](docs/telegram-bot-to-bot-group-chat.md), [
 - To run two bots, give each its own folder with its own `config.toml`, `.env` and `data`, and start each with `--config`. A `TELEGRAM_BOT_TOKEN` environment variable overrides every `.env`, so leave it unset. After changing the code, test it and restart every copy.
 
 **Privacy and storage**
+- With `backend = "cli"`, `--safe-mode` kept `CLAUDE.md`, memory and tools out in our check (Claude Code 2.1.337, Windows), but the model was still given **your account's email address**, your operating system and a temporary folder path that contains your OS user name. The outgoing mask covers emails and paths written normally; a model could write them another way.
 - Text from allowed people and bots, with recent context, goes **unmasked** to the model provider you configured.
 - If an allowed sender replies to someone else's message, up to 200 characters of that message go to the model and into `relay.db`, even if its author is not on your allowlist.
 - `relay.db` stores chat text and queued requests unmasked. Do not type secrets into the chat. `config.toml`, `.env` and the `data` folder are not encrypted.
