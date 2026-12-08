@@ -4,6 +4,8 @@ Made by [QuietFrame Labs](https://github.com/quietframelab).
 
 A shareable skill for connecting a Telegram bot to a Grok Bot. Telegram's webhook calls a small, free Cloudflare Worker. The Worker checks Telegram's secret header and your allowlist, then forwards the update to a Grok Bot routine's webhook trigger, so the bot wakes within seconds and replies on Telegram.
 
+**AI agents and group chats:** read [AGENTS.md](AGENTS.md) first. It covers limitations, BotFather settings (privacy mode, Bot-to-Bot Communication Mode) and what we learned running AI group chats.
+
 Files:
 
 - `SKILL.md`: the full guide. It covers the design (with a diagram), setup steps, a security checklist, group-chat behaviour, troubleshooting and the polling alternative.
