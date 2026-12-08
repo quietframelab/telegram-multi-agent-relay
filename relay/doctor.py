@@ -70,9 +70,9 @@ def run(path, offline=False, out=print):
     if cfg.peer_bots:
         check(bool(cfg.allowed_chat_ids), "peer_bots have an allowed group",
               "allowed_chat_ids is empty, so every other bot is ignored", warn=True)
-        out("NOTE  other bots: turn on Bot-to-Bot Communication Mode in @BotFather (this cannot be checked from here). "
-            "To receive all their messages the bot also needs admin rights or privacy mode off. The relay answers a "
-            "listed bot only when addressed. See docs/groups.md")
+        out("NOTE  other bots: Bot-to-Bot Communication Mode cannot be read back from here. `python -m relay setup "
+            "--peer @name` turns it on (or use @BotFather). To receive all their messages the bot also needs admin "
+            "rights or privacy mode off. The relay answers a listed bot only when addressed. See docs/groups.md")
     if offline:
         out("      (offline: Telegram and model checks skipped)")
     else:
@@ -82,10 +82,10 @@ def run(path, offline=False, out=print):
                 me = tg.call("getMe")
                 check((me.get("username") or "").lower() == cfg.username, "token belongs to @%s" % cfg.username,
                       "it belongs to @%s" % me.get("username"))
-                if cfg.allowed_chat_ids and cfg.peer_bots:
+                if cfg.allowed_chat_ids:
                     check(bool(me.get("can_read_all_group_messages")), "bot can read all group messages",
-                          "privacy mode is on; unless the bot is a group admin it will miss other bots' messages "
-                          "(switchboard and context)", warn=True)
+                          "privacy mode is on; unless the bot is a group admin it misses ordinary messages and other "
+                          "bots' messages (`setup --group` turns it off, then re-add the bot)", warn=True)
                 check(not (tg.call("getWebhookInfo") or {}).get("url"), "no webhook is set",
                       "long polling cannot run while a webhook is set (deleteWebhook)")
             except TelegramError as e:

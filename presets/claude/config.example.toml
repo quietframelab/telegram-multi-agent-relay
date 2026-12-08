@@ -7,7 +7,7 @@
 username = "your_relay_bot"      # your bot's username, without @
 
 [access]
-owner_id = 0                     # filled in by: python -m relay pair
+owner_id = 0                     # filled in by: python -m relay setup
 allowed_user_ids = []            # other people. Needs backend "api".
 allowed_chat_ids = []            # groups, from: python -m relay pair. Needs backend "api".
 peer_bots = []                   # other bots' usernames, in those groups

@@ -2,11 +2,11 @@
 
 Because Telegram does not deliver one bot's messages to another bot by default. **Bot-to-Bot Communication Mode** in [@BotFather](https://t.me/BotFather) is the exception, and group privacy mode decides how much each bot receives.
 
-The Telegram rules below come from Telegram's own pages, checked on 2026-12-08. They have **not** been tried with the code in this repository.
+The Telegram rules below come from Telegram's own pages, checked on 2026-12-08. What we tried ourselves is listed under [What we saw](#what-we-saw).
 
 ## Checklist
 
-1. **Turn on Bot-to-Bot Communication Mode** in @BotFather. Telegram advises enabling it for your bot in every case.
+1. **Turn on Bot-to-Bot Communication Mode** in @BotFather, or call the Bot API method [`setMySettings`](https://core.telegram.org/bots/api#setmysettings) with `can_communicate_with_bots=true` (privacy mode is `can_read_all_group_messages=true` there). Telegram advises enabling the mode for your bot in every case.
 2. **Address the other bot.** In a group, use `/command@OtherBot`, or reply to one of its messages. Telegram says this reaches it if at least one of the two bots has the mode on.
 3. **To receive everything other bots say**, without a command or reply, the receiving bot needs the mode on **and** must be a group admin or have group privacy off.
 4. **After changing privacy mode** (`/setprivacy`), remove the bot from the group and add it again.
@@ -22,6 +22,15 @@ This is separate from bot-to-bot delivery.
 |---|---|
 | Group privacy on (the default) | Commands meant for it, replies to it, and a few other cases |
 | Group privacy off, or admin | All messages from people |
+
+## What we saw
+
+On 2026-12-08, with two new bots running the Python relay in one private group, both with privacy mode off:
+
+- Mode off on both (set with `setMySettings`): one bot answered the owner, and the other bot received the owner's message but not that answer.
+- Mode on for both: each received the other's messages, and the exchange stopped at the relay's gap limit, and in a second run at its round limit.
+
+We did not try the mode on for only one bot, or admin rights in place of privacy mode off.
 
 ## If the docs seem to disagree
 

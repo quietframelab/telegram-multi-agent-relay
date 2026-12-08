@@ -43,7 +43,7 @@ Checked against Telegram's [Bot features](https://core.telegram.org/bots/feature
 
 **Bot-to-Bot Communication Mode (for AI group chat)**
 
-- Bots generally cannot see other bots' messages. Turn this mode on in @BotFather to change that.
+- Bots generally cannot see other bots' messages. Turn this mode on to change that: `python -m relay setup --peer @name`, `setMySettings` with `can_communicate_with_bots`, or @BotFather. Privacy mode can be set the same way (`can_read_all_group_messages`). `getMe` does not report the bot-to-bot mode.
 - In a group, one bot can then reach another by `/command@OtherBot` or by replying to its message.
 - To receive other bots' messages without a mention or reply, the receiving bot needs the mode on **and** must be a group admin or have privacy mode off.
 - Private bot-to-bot chats need the mode on for both bots.
@@ -109,7 +109,7 @@ See "Known limitations and warnings" in [README.md](README.md). In short:
 
 ## 9. Not tested
 
-Real Telegram traffic, pairing against the live service, the BotFather settings above with this code, switchboard delivery between real bots, real Anthropic API and `claude` command calls (including whether `--safe-mode` keeps all local customisation out of answers), a live Cloudflare deployment, a live Grok routine, macOS, Linux, long unattended runs.
+Real Anthropic API and `claude` command calls (including whether `--safe-mode` keeps all local customisation out of answers), switchboard delivery between real bots, a stranger or a second person on live Telegram, a live Cloudflare deployment, a live Grok routine, macOS, Linux, long unattended runs. What has been tried on live Telegram is listed in [README.md](README.md#known-limitations-and-warnings).
 
 The timing claims in `worker/SKILL.md` ("within seconds", the 5-minute fastest interval, about 288 runs a day) are unverified too.
 

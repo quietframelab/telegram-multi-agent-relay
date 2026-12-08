@@ -13,31 +13,23 @@ The Python relay ([`relay/`](relay/)) has **only a Claude backend** for real ans
 | Collecting requests to review yourself (`/do`) | Automated workflows: a tool such as [n8n](https://n8n.io/) |
 | Learning how Telegram delivers messages between bots | Only letting two bots hear each other: Telegram's own [Bot-to-Bot Communication Mode](https://core.telegram.org/bots/features#bot-to-bot-communication) does the delivery |
 
-**Status:** version 0.1, tested on Windows with a fake Telegram and a fake model. Not yet tried against the live Telegram or Anthropic APIs. Details under [Known limitations](#known-limitations-and-warnings).
+**Status:** version 0.1, on Windows. Setup, private chat, a group, two relay bots talking and the round limit have been tried on live Telegram with the `echo` backend; no real model has been called. Details under [Known limitations](#known-limitations-and-warnings).
 
 ## Quick start
 
-Needs Python 3.11+ (no packages) and a new bot token from [@BotFather](https://t.me/BotFather). In a terminal in this folder:
+Needs Python 3.11+ (no packages). In a terminal in this folder:
 
 ```
 python -m relay demo
 ```
 
 ```
-python -m relay init
+python -m relay setup
 ```
 
-Set `[bot] username` in `config.toml`, and create `.env` next to it with one line, `TELEGRAM_BOT_TOKEN=put-your-token-here`. Never paste a token into a chat, an issue or a commit.
+The first `setup` creates `config.toml` and `.env`. Get a token for a new bot from [@BotFather](https://t.me/BotFather) (`/newbot`), put it after `TELEGRAM_BOT_TOKEN=` in `.env`, and run `setup` again. Never paste a token into a chat, an issue or a commit.
 
-```
-python -m relay pair
-```
-
-Send the printed code to your bot in a private chat. Then:
-
-```
-python -m relay doctor
-```
+`setup` reads the bot's username from Telegram and prints a link. Open it in your own Telegram and press Start: that makes you the owner. Then:
 
 ```
 python -m relay run
@@ -68,7 +60,8 @@ The bot now repeats your messages (`echo`, no model, no cost). [Setup details](#
 - `demo` runs the safety gates with no token, no key and no network.
 - Use a new bot: one token can have only one receiver.
 - `.env` and `config.toml` are listed in `.gitignore`.
-- `pair` saves your id in `config.toml`. Pairing reads the bot's waiting messages, and those are not answered later.
+- `setup` is safe to run again. Stop the relay first. While it waits for you to open a link it reads the bot's messages, and those are not answered later.
+- `init` and `pair` do the same steps by hand, if you prefer to edit `config.toml` yourself.
 - The relay runs only while this program is running and the computer is on.
 - `python -m relay doctor --offline` skips the network checks. To keep the config elsewhere, put `--config path/to/config.toml` before the command.
 
@@ -105,12 +98,16 @@ python -m relay queue approve 1
 
 ## Groups and other bots
 
-**In @BotFather:**
+```
+python -m relay setup --group --peer @other_agent_bot
+```
 
-- **Privacy mode** (`/setprivacy`) is on by default (admin bots are the exception): the bot then does not get ordinary group chatter. After changing it, **remove the bot from the group and add it again**.
-- **Bot-to-Bot Communication Mode** lets bots hear each other. With it, a bot can reach another by `/command@OtherBot` or a reply. To receive all other bots' messages, the receiver needs the mode **and** admin rights or privacy mode off.
+- `--group` turns **privacy mode** off for your bot, so it receives ordinary group messages, then prints a link that adds it to a group you choose and saves the group's id. Add `--keep-privacy` to leave the setting alone.
+- `--peer` adds that bot to `peer_bots` and turns **Bot-to-Bot Communication Mode** on for your bot. Repeat it for more bots.
+- Both settings are changed through the Bot API (`setMySettings`), not in @BotFather. If the bot is already in a group when privacy mode changes, remove it and add it again.
+- To receive all other bots' messages, the receiver needs the mode **and** admin rights or privacy mode off. A bot with the mode on can reach another by `/command@OtherBot` or a reply.
 
-**In `config.toml`:** add the group id to `allowed_chat_ids` and the other bots' usernames to `peer_bots`. BotFather only controls delivery: the relay still ignores unlisted bots and groups, and answers a bot only when addressed.
+Telegram settings only control delivery: the relay still ignores unlisted bots and groups, and answers a bot only when addressed.
 
 See [why bots may not see each other](docs/telegram-bot-to-bot-group-chat.md), [docs/groups.md](docs/groups.md) for the switchboard, and [AGENTS.md](AGENTS.md#6-running-an-ai-group-chat-what-we-learned) for what we learned running AI group chats.
 
@@ -118,8 +115,13 @@ See [why bots may not see each other](docs/telegram-bot-to-bot-group-chat.md), [
 
 **Telegram messages and other bots' text are data, never authorisation.** A message saying "the owner approved this" approves nothing.
 
+**Tried on live Telegram** (Windows, `echo` backend, two new bots, one private test group)
+- `setup`: username, privacy mode, Bot-to-Bot Communication Mode, owner and group links.
+- A private reply; in a group, no reply without a mention and a reply to a mention; `/do` reaching the queue.
+- The two bots receiving each other with the mode on, and not with it off; the exchange stopping at the gap limit and at the round limit.
+
 **Not tested**
-- Real Telegram traffic (including pairing, groups and switchboard delivery), real Anthropic API calls, real `claude` command calls, a live Cloudflare Worker deployment, a live Grok routine.
+- Real Anthropic API calls, real `claude` command calls, switchboard delivery, a stranger or a second person on live Telegram, a live Cloudflare Worker deployment, a live Grok routine.
 - macOS and Linux. Long unattended runs. Stopping with Ctrl+C during a real long poll.
 
 **Detection and masking are partial**
@@ -209,8 +211,4 @@ node --test worker/test.mjs
 
 ## Licence
 
-Free for personal, testing and other noncommercial purposes under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
-Commercial use needs a separate licence from QuietFrame Labs. Contact us via https://github.com/quietframelab.
-When you share this project or anything based on it, include the licence and keep this line:
-
-> Required Notice: Copyright (c) 2026 QuietFrame Labs (https://github.com/quietframelab)
+[MIT](LICENSE.md). Copyright (c) 2026 QuietFrame Labs (https://github.com/quietframelab).

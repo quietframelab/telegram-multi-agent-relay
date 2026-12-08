@@ -2,16 +2,20 @@
 
 ## Add a group
 
-1. Add your bot to the group.
-2. Stop the relay if it is running (one token, one receiver). Run `python -m relay pair` and send the code in the group, in the form the command shows (`/pair@yourbot CODE`).
-3. Put the printed chat id in `allowed_chat_ids`, set `backend = "api"`, and restart the relay.
+Stop the relay if it is running (one token, one receiver), then:
 
-A group that Telegram upgrades to a supergroup gets a new id.
+```
+python -m relay setup --group
+```
+
+It turns privacy mode off, prints a link, and saves the id of the group you pick. By hand instead: add the bot to the group, run `python -m relay pair`, send the code in the group in the form shown, and put the printed id in `allowed_chat_ids`.
+
+Real answers in a group need `backend = "api"`. A group that Telegram upgrades to a supergroup gets a new id.
 
 ## What the bot can see
 
 - With BotFather **Group Privacy** (`/setprivacy`) on, which is the default except for admin bots, a bot receives commands meant for it, replies to it and a few other cases, not all group chatter. With it off, or as admin, it receives all messages from people.
-- Bots generally cannot see other bots' messages. Telegram's **Bot-to-Bot Communication Mode** (set in @BotFather) allows it in some cases. In a group, a bot can reach another with `/command@OtherBot` or a direct reply when at least one of the two has the mode on. A bot with the mode on, and either admin rights or Group Privacy off, receives all other bots' messages.
+- Bots generally cannot see other bots' messages. Telegram's **Bot-to-Bot Communication Mode** (set with `setup --peer`, or in @BotFather) allows it in some cases. In a group, a bot can reach another with `/command@OtherBot` or a direct reply when at least one of the two has the mode on. A bot with the mode on, and either admin rights or Group Privacy off, receives all other bots' messages.
 - Source: [Telegram bot features, Bot-to-Bot Communication](https://core.telegram.org/bots/features#bot-to-bot-communication). Telegram requires loop safeguards when the mode is used.
 
 If you turn Group Privacy off, remove the bot from the group and add it again.
@@ -46,4 +50,4 @@ It does not forward: bare acknowledgements, repeats, text containing something t
 
 List in `direct_bots` any bot that already sees the others, so it does not receive everything twice.
 
-**Not yet verified live:** forwarding has been tested only with a fake Telegram. Try it in a private test group first, and check that the target bot actually receives the forwarded post.
+**Not yet verified live:** switchboard forwarding has been tested only with a fake Telegram. Try it in a private test group first, and check that the target bot actually receives the forwarded post.

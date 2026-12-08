@@ -18,7 +18,7 @@ class Telegram:
 
     def call(self, method, params=None, timeout=20):
         data = urllib.parse.urlencode(
-            {k: json.dumps(v) if isinstance(v, (dict, list)) else v for k, v in (params or {}).items()}).encode()
+            {k: json.dumps(v) if isinstance(v, (dict, list, bool)) else v for k, v in (params or {}).items()}).encode()
         try:
             with urllib.request.urlopen("https://api.telegram.org/bot%s/%s" % (self._token, method), data=data,
                                         timeout=timeout) as r:

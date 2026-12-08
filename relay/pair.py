@@ -10,7 +10,11 @@ from .telegram import TelegramError
 ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 
-def wait_for_code(tg, code, owner_id=0, seconds=300, clock=time.time):
+def new_code():
+    return "".join(secrets.choice(ALPHABET) for _ in range(8))
+
+
+def wait_for_code(tg, code, owner_id=0, seconds=300, clock=time.time, chat_types=None):
     """Return (user_id, chat) for the first message containing the code, or None on timeout."""
     deadline, offset = clock() + seconds, 0
     while clock() < deadline:
@@ -22,6 +26,8 @@ def wait_for_code(tg, code, owner_id=0, seconds=300, clock=time.time):
                 continue
             if owner_id and sender.get("id") != owner_id:
                 continue  # once an owner exists, only the owner can add a group
+            if chat_types and chat.get("type") not in chat_types:
+                continue
             tg.get_updates(offset, 0)  # confirm, so the code is not answered later
             return sender.get("id"), chat
     return None
@@ -37,7 +43,7 @@ def set_owner(path, owner_id):
 
 
 def run(cfg, tg, out=print):
-    code = "".join(secrets.choice(ALPHABET) for _ in range(8))
+    code = new_code()
     out("Send this code to @%s within 5 minutes." % cfg.username)
     out("  Private chat: sets you as the owner.   In a group: shows the group's chat id.")
     out("  Code: %s" % code)

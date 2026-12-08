@@ -210,4 +210,4 @@ Use polling only for low-traffic bots where delay doesn't matter. The webhook re
 
 ## Licence
 
-PolyForm Noncommercial License 1.0.0, free for noncommercial use. See [LICENSE.md](../LICENSE.md). Commercial use needs a separate licence from QuietFrame Labs (https://github.com/quietframelab). Required Notice: Copyright (c) 2026 QuietFrame Labs (https://github.com/quietframelab)
+MIT. See [LICENSE.md](../LICENSE.md). Copyright (c) 2026 QuietFrame Labs (https://github.com/quietframelab).

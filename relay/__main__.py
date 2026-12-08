@@ -1,4 +1,4 @@
-"""Command line: python -m relay {init,demo,pair,doctor,run,queue,retry}"""
+"""Command line: python -m relay {setup,init,demo,pair,doctor,run,queue,retry}"""
 
 import argparse
 import shutil
@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from . import config as config_mod
-from . import demo, display, doctor, pair
+from . import demo, display, doctor, pair, setup
 from .brain import ApiBrain, CliBrain, EchoBrain
 from .redact import Redactor
 from .service import Relay
@@ -55,7 +55,7 @@ def cmd_init(path):
         print("%s already exists, left unchanged." % target)
         return 1
     shutil.copyfile(config_mod.PACKAGE_DIR / "config.example.toml", target)
-    print("Created %s. Edit [bot] username, then run: python -m relay pair" % target)
+    print("Created %s. Next: python -m relay setup" % target)
     return 0
 
 
@@ -83,6 +83,11 @@ def cmd_run(cfg):
         return 0
     finally:
         lock.close()
+
+
+def setup_lock(cfg):
+    Store(cfg.data_path)  # makes the data folder
+    return single_instance(cfg.data_path)
 
 
 def cmd_queue(cfg, action, item_id, show_all):
@@ -115,10 +120,15 @@ def cmd_queue(cfg, action, item_id, show_all):
 def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         if stream is not None and hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", errors="replace")
+            stream.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     parser = argparse.ArgumentParser(prog="python -m relay", description="Telegram Multi-Agent Relay")
     parser.add_argument("--config", default="config.toml", help="path to config.toml (default: ./config.toml)")
     sub = parser.add_subparsers(dest="command", required=True)
+    s = sub.add_parser("setup", help="set up from the token in .env: username, owner, group, bot settings")
+    s.add_argument("--group", action="store_true", help="also add a group (turns privacy mode off)")
+    s.add_argument("--peer", action="append", default=[], metavar="@bot",
+                   help="allow another bot in the group and turn on Bot-to-Bot Communication Mode")
+    s.add_argument("--keep-privacy", action="store_true", help="with --group: leave privacy mode as it is")
     sub.add_parser("init", help="create config.toml")
     sub.add_parser("demo", help="offline walk-through of the gates")
     sub.add_parser("pair", help="find your ids with a one-time code")
@@ -131,6 +141,8 @@ def main(argv=None):
     q.add_argument("--all", action="store_true", help="include rejected and done")
     args = parser.parse_args(argv)
     try:
+        if args.command == "setup":
+            return setup.run(Path(args.config), args.group, args.peer, args.keep_privacy, lock=setup_lock)
         if args.command == "init":
             return cmd_init(args.config)
         if args.command == "demo":

@@ -15,11 +15,10 @@ The bot can only chat. It has no tools, and nothing sent in Telegram is executed
 
 ## Steps only you can do
 
-1. In Telegram, open [@BotFather](https://t.me/BotFather), send `/newbot`, and note the bot's **username**. Use a new bot: one token can have only one receiver.
-2. In your clone of this repository, create a file named `.env` containing `TELEGRAM_BOT_TOKEN=` followed by your token. Do this in your own editor. **Never paste a token or key into the chat with your agent.**
-3. Later, send the pairing code to your bot from your own Telegram account.
-4. For a group: change privacy mode or Bot-to-Bot Communication Mode in @BotFather (see [../../docs/groups.md](../../docs/groups.md)).
-5. For real answers, choose `api` (you create the key and add `ANTHROPIC_API_KEY=` to `.env`; billed per use) or `cli` (your signed-in `claude` command; you only, in a private chat).
+1. In Telegram, open [@BotFather](https://t.me/BotFather) and send `/newbot`. Use a new bot: one token can have only one receiver.
+2. Put the token after `TELEGRAM_BOT_TOKEN=` in the `.env` file in your clone (the agent can create the empty file). Do this in your own editor. **Never paste a token or key into the chat with your agent.**
+3. Open the link the agent gives you and press Start. For a group, open the second link and pick the group.
+4. For real answers, choose `api` (you create the key and add `ANTHROPIC_API_KEY=` to `.env`; billed per use) or `cli` (your signed-in `claude` command; you only, in a private chat).
 
 ## Give it to your agent
 
@@ -34,4 +33,5 @@ To keep it as a Claude Code skill, copy the folder `presets/claude/skills/telegr
 ## What has been tried
 
 - **Tried** on Windows, in a clean copy of the repository, with a fake Telegram and a stand-in model: copying the template, pairing, `doctor`, a private message, a `/do` request, a stranger, the queue, the log command, that the chat prompt reaches the model and that the other-bots prompt loads.
-- **Not tried:** a real bot or BotFather, a real API or `claude` command call, how a real model follows these prompts, an agent following the skill from start to finish, Claude Code discovering the copied skill, macOS or Linux.
+- The `setup` command was also tried on live Telegram with the default config, not with this preset.
+- **Not tried:** this preset with a real bot, a real API or `claude` command call, how a real model follows these prompts, an agent following the skill from start to finish, Claude Code discovering the copied skill, macOS or Linux.

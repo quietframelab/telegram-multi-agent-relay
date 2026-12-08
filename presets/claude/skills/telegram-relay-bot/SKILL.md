@@ -24,9 +24,9 @@ Not affiliated with or endorsed by Anthropic or Telegram.
 1. Check Python is 3.11 or newer: `python --version`.
 2. Offline check, no token needed: `python -m relay demo`.
 3. If `config.toml` does not exist, copy `presets/claude/config.example.toml` to `config.toml`. If it exists, show the user what you would change and ask. Keep it in the repository root: the prompt paths in it are relative to it.
-4. Ask for the bot's **username** (not the token) and set `[bot] username`.
-5. Ask the user to create `.env` themselves, as described in `presets/claude/README.md`. Wait until they say it is done.
-6. Pairing: run `python -m relay pair`, show the user the code, and have them send it to the bot. It waits up to 5 minutes, so run it where you can read its output while it waits. If you cannot, ask the user to run it.
+4. Run `python -m relay setup`. If there is no token it creates an empty `.env` and stops.
+5. Ask the user to put their token in `.env` themselves, as described in `presets/claude/README.md`. Wait until they say it is done.
+6. Run `python -m relay setup` again, where you can read its output while it waits (up to 5 minutes). It fills in the username; give the user the printed link to open and press Start. If you cannot read output while it waits, ask the user to run it.
 7. `python -m relay doctor`. Fix what it reports; repeat until 0 problems. A warning about `echo` is expected at this stage.
 8. Ask the user to start the relay **in their own terminal** with `python -m relay run`, so they can see and stop it. They send a message and expect an `echo:` reply.
 9. Ask which backend they want, explain the cost, and set `[chat] backend` only to what they chose. They restart the relay.
@@ -39,7 +39,7 @@ Not affiliated with or endorsed by Anthropic or Telegram.
 
 ## Groups and other bots (only if asked)
 
-Follow `docs/groups.md`. The user changes the BotFather settings: privacy mode (then remove the bot from the group and add it again) and Bot-to-Bot Communication Mode. The relay also needs the group id in `allowed_chat_ids`, other bots in `peer_bots`, and `backend = "api"`.
+Run `python -m relay setup --group`, adding `--peer @name` for each bot the user names. It turns privacy mode off (and, with `--peer`, Bot-to-Bot Communication Mode on) through the Bot API, then prints a link; the user opens it and picks the group. Other bots and groups need `backend = "api"` or `echo`, never `cli`. Details: `docs/groups.md`.
 
 ## Troubleshoot
 
