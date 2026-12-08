@@ -16,6 +16,7 @@ Not affiliated with or endorsed by Telegram, xAI or Cloudflare.
 |---|---|
 | `bot-instructions.md` | Name and description text to create the switchboard bot. |
 | `webhook-routine-prompt.md` | Saved prompt for the routine with a webhook trigger. |
+| `overdue-routine-prompt.md` | Saved prompt for a scheduled routine that tells the owner when another bot is slow or doesn't answer. |
 | `LOAD-STEPS.md` | Step-by-step setup, with the steps only you can do marked **[YOU]**. |
 | `SAFETY.md` | The safety rules built into the prompt, the Worker settings and the setup. |
 | `TESTED.md` | What has and has not been tested, including the bot share/export template. |

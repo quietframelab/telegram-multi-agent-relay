@@ -1,0 +1,33 @@
+name: tests on macOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Python relay
+        run: python -m unittest discover -s relay/tests -t .
+      - name: Offline demo
+        run: python -m relay demo
+      - name: Worker
+        run: node --test worker/test.mjs
+      - name: Grok Bot preset, Worker cases
+        run: node presets/grok-bot/test/worker-local-test.mjs
+      - name: Grok Bot preset, reply tool
+        run: python -m unittest discover -s presets/grok-bot/test -p "test_*.py"

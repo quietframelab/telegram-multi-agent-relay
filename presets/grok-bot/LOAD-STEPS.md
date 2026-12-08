@@ -76,6 +76,8 @@ It should print `true` and `{{BOT_USERNAME}}`.
    ```
    Then have it create `{{WORK_DIR}}/config.json` as shown in `webhook-routine-prompt.md`, with your bot's username and your IDs. If the bot's computer already holds another bot's token in `TELEGRAM_BOT_TOKEN`, set `token_env` to a new name and request the secret under that name.
 
+5. Ask the bot to create the second routine from `overdue-routine-prompt.md`: schedule every 5 minutes, delivering to its own chat, left off. Put its name and id in `{{OVERDUE_ROUTINE}}` in the bot's description. The bot turns it on and off itself.
+
 If you ever delete and re-create the routine, it gets a new URL and key. Repeat this step and step 8.
 
 ## 6. Cloudflare account and API token [YOU]

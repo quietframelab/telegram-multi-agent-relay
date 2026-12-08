@@ -20,7 +20,11 @@ named by "token_env" (default TELEGRAM_BOT_TOKEN) and checks with Telegram that 
 "bot_username" before sending, because one computer may hold the tokens of several bots.
 Prints one short line and never the token or the API address.
 
-Exit codes: 0 go or sent, 3 skip, 2 bad input or setup, 1 Telegram call failed.
+Handing work to another bot: "handoff" records when an update was handed over, "send" with the header
+"answer: true" marks it answered, and "overdue" (run on a schedule, no input needed) tells the owner, in fixed
+wording, when an answer is late and again when it gives up waiting. It prints "idle" when nothing is waiting.
+
+Exit codes: 0 go, sent, handed or checked, 3 skip, 2 bad input or setup, 1 Telegram call failed.
 """
 
 import json
@@ -36,9 +40,13 @@ HERE = Path(__file__).resolve().parent
 API = "https://api.telegram.org"
 KEEP_CLAIMS = 200
 SENDS_PER_UPDATE = 3
-HEADERS = ("update_id", "chat_id", "sender_id", "sender_is_bot", "message_id", "callback_query_id")
+HEADERS = ("update_id", "chat_id", "sender_id", "sender_is_bot", "message_id", "callback_query_id", "answer")
 DEFAULTS = {"bot_username": "", "token_env": "TELEGRAM_BOT_TOKEN", "owner_ids": [], "chat_ids": [], "peer_bot_ids": [],
-            "max_bot_turns": 3, "max_bot_replies_per_hour": 10, "min_gap_seconds": 30}
+            "max_bot_turns": 3, "max_bot_replies_per_hour": 10, "min_gap_seconds": 30,
+            "slow_after_minutes": 5, "give_up_after_minutes": 15}
+SLOW_TEXT = "Still waiting for the other bot's answer ({} minutes so far). I'll post it here when it comes."
+GIVE_UP_TEXT = ("No answer from the other bot after {} minutes, so I've stopped waiting. If it answers later, "
+                "I'll still post it. Ask again if you still need this.")
 
 
 class Stop(Exception):
@@ -71,9 +79,9 @@ def parse(raw):
         name, value = name.strip(), value.strip()
         if not found or name not in HEADERS or name in headers:
             raise bad('expected "name: value" header lines, then reply lines starting with "|"')
-        if name == "sender_is_bot":
+        if name in ("sender_is_bot", "answer"):
             if value not in ("true", "false"):
-                raise bad("sender_is_bot must be true or false")
+                raise bad(name + " must be true or false")
             headers[name] = value == "true"
         elif name == "callback_query_id":
             if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value):
@@ -105,6 +113,8 @@ def load_config():
                 cfg[key] = str(cfg[key]).strip()
     except (OSError, ValueError, TypeError):
         raise bad("config.json is missing or not valid") from None
+    if not 0 < cfg["slow_after_minutes"] <= cfg["give_up_after_minutes"]:
+        raise bad("config.json needs 0 < slow_after_minutes <= give_up_after_minutes")
     if not cfg["owner_ids"]:
         raise bad("config.json has no owner_ids")
     cfg["bot_username"] = cfg["bot_username"].lstrip("@").lower()
@@ -256,10 +266,59 @@ def send(headers, text, cfg, now):
             record["turns"] += 1
             record["bot_replies"].append(now)
         entry["sends"] += 1
+        if headers.get("answer"):
+            entry["answered"] = True
+    return "sent: HTTP %s" % reply_to(token, entry, text)
+
+
+def reply_to(token, entry, text):
     payload = {"chat_id": entry["chat_id"], "text": text}
     if entry["message_id"] is not None:
         payload["reply_parameters"] = {"message_id": entry["message_id"], "allow_sending_without_reply": True}
-    return "sent: HTTP %s" % request(token, "sendMessage", payload)[0]
+    return request(token, "sendMessage", payload)[0]
+
+
+def handoff(headers, now):
+    with State() as state:
+        entry = claimed(state, headers)
+        if entry["is_bot"]:
+            raise skip("work is never handed over for a bot")
+        if "handed_at" in entry:
+            raise skip("already handed over")
+        entry.update(handed_at=now, answered=False, notices=0)
+    return "handed"
+
+
+def overdue(cfg, now):
+    """Sends at most two fixed notices per handed-over update: late, then giving up."""
+    slow, give_up = cfg["slow_after_minutes"] * 60, cfg["give_up_after_minutes"] * 60
+    due = []
+    with State() as state:
+        for key, entry in state["claims"].items():
+            if "handed_at" not in entry or entry["answered"]:
+                continue
+            waited = now - entry["handed_at"]
+            if entry["notices"] < 2 and waited >= give_up:
+                due.append((key, 2, GIVE_UP_TEXT.format(cfg["give_up_after_minutes"])))
+            elif entry["notices"] < 1 and waited >= slow:
+                due.append((key, 1, SLOW_TEXT.format(int(waited // 60))))
+        waiting = sum(1 for e in state["claims"].values()
+                      if "handed_at" in e and not e["answered"] and e["notices"] < 2)
+    if not due:
+        return "idle" if not waiting else "waiting: %d" % waiting
+    token = verified_token(cfg)
+    sent = 0
+    for key, level, text in due:
+        with State() as state:
+            entry = state["claims"].get(key)
+            if not entry or entry["answered"] or entry["notices"] >= level:
+                continue  # answered or handled by another run meanwhile
+            entry["notices"] = level
+        reply_to(token, entry, text)
+        sent += 1
+        if level == 2:
+            waiting -= 1
+    return "notices sent: %d, still waiting: %d" % (sent, max(waiting, 0))
 
 
 def ack(headers, cfg):
@@ -275,14 +334,18 @@ def ack(headers, cfg):
 def main(argv, raw, now=None):
     now = time.time() if now is None else now
     try:
-        if argv not in (["claim"], ["send"], ["ack"]):
-            raise bad("use: tg_switchboard.py claim|send|ack")
+        if argv not in (["claim"], ["send"], ["ack"], ["handoff"], ["overdue"]):
+            raise bad("use: tg_switchboard.py claim|send|ack|handoff|overdue")
         headers, text = parse(raw)
         cfg = load_config()
         if argv == ["claim"]:
             line = claim(headers, cfg, now)
         elif argv == ["send"]:
             line = send(headers, text, cfg, now)
+        elif argv == ["handoff"]:
+            line = handoff(headers, now)
+        elif argv == ["overdue"]:
+            line = overdue(cfg, now)
         else:
             line = ack(headers, cfg)
     except Stop as e:

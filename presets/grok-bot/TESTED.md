@@ -21,6 +21,14 @@ Handing work to a second bot (same day, private chat, a second test bot in the s
 - In a run that called WakeParent first and then sent "passed to …", the send was cut off ("Aborted") and never reached Telegram; the task itself still went through. The prompt now sends first and calls WakeParent last.
 - With the routine delivering to the bot's chat, two runs in a row went through with no help: "passed to …" after 8–10 seconds, the other bot's answer on Telegram after 27–31 seconds.
 - After the two fixes below (send before WakeParent; `/ask@bot` counts as a mention), one run in the group and one in the private chat: "passed to …" after 6–7 seconds, the answer after 26–27 seconds.
+Telling the owner when the other bot fails or doesn't answer (same day, private chat; for the test, "slow" and "give up" were set to 1 and 6 minutes, later 1 and 12):
+- The other bot was told to report a failure: the owner got "Relay Test Worker couldn't answer this one." on Telegram straight away.
+- The other bot was told not to answer: with give-up at 6 minutes, the first overdue check came after 6 minutes, so it sent "No answer from the other bot after 6 minutes, so I've stopped waiting. …" (twice, two separate tasks).
+- With give-up at 12 minutes: "Still waiting for the other bot's answer (4 minutes so far). …" about 5 minutes after the task, then "No answer … after 12 minutes …" about 15 minutes after it.
+- Each time, once nothing was left waiting, the overdue routine woke the main chat with "OVERDUE CHECK IDLE" and the main chat switched the routine off. Before that wake-up was added, the routine's plain report did not reach the main chat, and the routine stayed on.
+
+Two bots on the list (same day, private chat, a third test bot added to the same Grok Bot account): one task named "worker 2", the next named "the test worker", sent 27 seconds apart. Each went to the bot it named, and each answer reached Telegram once, 32 and 30 seconds after its task. The two runs overlapped and did not mix up their answers.
+
 - An earlier try sent a reply with another bot's token, held on the same Grok Bot computer. The tool now asks Telegram whose token it has before sending; the refusal itself has only been run in the offline tests.
 
 ## Tested
@@ -38,17 +46,18 @@ Handing work to a second bot (same day, private chat, a second test bot in the s
   - With `ROUTINE_KEY` missing: 200, no forward.
 
   None of this touches Cloudflare, Telegram or Grok Bot.
-- **`presets/grok-bot/test/test_tg_switchboard.py`** (the reply tool, against a local server on 127.0.0.1, Python 3.11, Git Bash): `python -m unittest discover -s presets/grok-bot/test -p "test_*.py"`. 12 tests, 12 passed:
+- **`presets/grok-bot/test/test_tg_switchboard.py`** (the reply tool, against a local server on 127.0.0.1, Python 3.11, Git Bash; on Windows set `BASH_FOR_TESTS` to Git Bash's `bash.exe` or two tests are skipped): `python -m unittest discover -s presets/grok-bot/test -p "test_*.py"`. 15 tests, 15 passed:
   - Reply text with quotes, `$(…)`, backticks, quote-breaking sequences, an `EOF` line, the end word itself, `$TELEGRAM_BOT_TOKEN`, newlines and non-ASCII characters arrived byte for byte through a real bash here-document, and none of the injected commands ran.
   - The commands as printed in `webhook-routine-prompt.md` run as written.
   - Strangers, chats that aren't listed, unlisted bots and repeated updates are skipped. The reply goes to the chat that was claimed. The limits for bot senders hold.
   - A token belonging to another bot sends nothing. The token never appears in the output.
+  - A handed-over task that gets no answer gets one "still waiting" notice, then one "stopped waiting" notice, and nothing more. An answer stops the notices. Only a claimed update from a person can be handed over.
 
 ## Not tested
 
 - **Live:** a stranger or a second person, an edited message, a message full of shell characters, a button press, a reply to the bot's message.
-- **Handing work to a bot that takes long, fails or never answers.** Nothing tells the owner if an answer never comes.
-- **More than one bot on the list.**
+- **The notices at their real defaults** (5 and 15 minutes). Live, they ran with 1/6 and 1/12. An overdue check runs every 5 minutes, so a notice comes up to 5 minutes after its time.
+- **A late answer after the give-up notice.** The code still posts it; not seen live.
 - **Bot senders and their loop limits** on a real Grok Bot. Bot-to-bot messaging through a live Worker is untested.
 - **The `jq` commands in `LOAD-STEPS.md` steps 7 and 8.** The contributor reports running them offline; they were not re-run here. The live run set the webhook with a different script.
 - **Deploying the Worker from the Grok Bot computer** with `CLOUDFLARE_API_TOKEN`.

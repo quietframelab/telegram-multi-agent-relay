@@ -149,6 +149,43 @@ class Switchboard(unittest.TestCase):
         self.assertEqual(self.claim(2)[0], 2)
         self.assertEqual(Server.requests, [])
 
+    def age_handoff(self, update, minutes):
+        state = json.loads((self.dir / "state.json").read_text(encoding="utf-8"))
+        state["claims"][str(update)]["handed_at"] -= minutes * 60
+        (self.dir / "state.json").write_text(json.dumps(state), encoding="utf-8")
+
+    def test_a_late_answer_gets_one_notice_then_one_give_up(self):
+        self.assertEqual(self.run_tool("overdue", ""), (0, "idle"))
+        self.claim(1)
+        self.assertEqual(self.run_tool("handoff", "update_id: 1\n"), (0, "handed"))
+        self.assertEqual(self.run_tool("handoff", "update_id: 1\n")[1], "skip: already handed over")
+        self.assertEqual(self.run_tool("overdue", ""), (0, "waiting: 1"))
+        self.age_handoff(1, 6)
+        self.assertEqual(self.run_tool("overdue", ""), (0, "notices sent: 1, still waiting: 1"))
+        self.assertEqual(self.run_tool("overdue", ""), (0, "waiting: 1"))
+        self.age_handoff(1, 10)
+        self.assertEqual(self.run_tool("overdue", ""), (0, "notices sent: 1, still waiting: 0"))
+        self.assertEqual(self.run_tool("overdue", ""), (0, "idle"))
+        texts = [payload["text"] for _, payload in Server.requests]
+        self.assertTrue(texts[0].startswith("Still waiting") and texts[1].startswith("No answer"), texts)
+        self.assertEqual({payload["reply_parameters"]["message_id"] for _, payload in Server.requests}, {5})
+        self.assertEqual(self.run_tool("send", "update_id: 1\nanswer: true\n| late answer\n")[0], 0)
+
+    def test_an_answer_stops_the_notices(self):
+        self.claim(1)
+        self.run_tool("handoff", "update_id: 1\n")
+        self.assertEqual(self.run_tool("send", "update_id: 1\nanswer: true\n| done\n")[0], 0)
+        self.age_handoff(1, 60)
+        self.assertEqual(self.run_tool("overdue", ""), (0, "idle"))
+        self.assertEqual(len(Server.requests), 1)
+
+    def test_handoff_needs_a_claim_and_a_person(self):
+        self.assertEqual(self.run_tool("handoff", "update_id: 1\n")[1], "skip: update was not claimed")
+        self.claim(2, GROUP, PEER, True)
+        self.assertEqual(self.run_tool("handoff", "update_id: 2\n")[1], "skip: work is never handed over for a bot")
+        self.config(owner_ids=[OWNER], slow_after_minutes=20, give_up_after_minutes=10)
+        self.assertEqual(self.run_tool("overdue", "")[0], 2)
+
     @unittest.skipUnless(BASH, "needs a POSIX shell")
     def test_hostile_text_through_a_real_here_document(self):
         canary = (self.dir / "CANARY").as_posix()
@@ -168,7 +205,7 @@ class Switchboard(unittest.TestCase):
         prompt = (PRESET / "webhook-routine-prompt.md").read_text(encoding="utf-8")
         blocks = re.findall(r"^ +(cd \{\{WORK_DIR\}\} && python3 tg_switchboard\.py (\w+) <<'END_xxxxxxxx'\n.*?"
                             r"^ +END_xxxxxxxx)$", prompt, re.M | re.S)
-        self.assertEqual([name for _, name in blocks], ["claim", "ack", "send"])
+        self.assertEqual([name for _, name in blocks], ["claim", "ack", "handoff", "send"])
         values = {"<update_id>": "1", "<chat.id>": str(OWNER), "<sender.id>": str(OWNER), "<true or false>": "false",
                   "<message_id>": "5\ncallback_query_id: 4242", "<reply line>": "PONG",
                   "{{WORK_DIR}}": "'%s'" % self.dir.as_posix(), "python3": "'%s'" % Path(sys.executable).as_posix()}
@@ -180,6 +217,12 @@ class Switchboard(unittest.TestCase):
             self.assertEqual((r.returncode, r.stderr), (0, b""), (name, r.stdout))
         self.assertEqual([path.rsplit("/", 1)[1] for path, _ in Server.requests], ["answerCallbackQuery", "sendMessage"])
         self.assertEqual(Server.requests[1][1]["text"], "PONG")
+        overdue = (PRESET / "overdue-routine-prompt.md").read_text(encoding="utf-8")
+        command = re.search(r"^ +(cd \{\{WORK_DIR\}\} && python3 tg_switchboard\.py overdue </dev/null)$", overdue, re.M).group(1)
+        for old, new in values.items():
+            command = command.replace(old, new)
+        r = subprocess.run([BASH, "-c", command], capture_output=True, env=self.env, timeout=60)
+        self.assertEqual((r.returncode, r.stdout.strip(), r.stderr), (0, b"waiting: 1", b""))
 
 
 if __name__ == "__main__":
