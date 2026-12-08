@@ -1,5 +1,7 @@
 # telegram-multi-agent-relay
 
+[![tests](https://github.com/quietframelab/telegram-multi-agent-relay/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/quietframelab/telegram-multi-agent-relay/actions/workflows/tests.yml)
+
 **A self-hosted Telegram bot that lets you, other people and other bots chat with an AI model, and that cannot act: no tools, and no code that runs a request.** By [QuietFrame Labs](https://github.com/quietframelab).
 
 > Not affiliated with xAI, Anthropic or Telegram.
@@ -123,7 +125,7 @@ See [why bots may not see each other](docs/telegram-bot-to-bot-group-chat.md), [
 
 **Not tested**
 - Real Anthropic API calls, switchboard delivery, a stranger or a second person on live Telegram, a live Cloudflare Worker deployment, a live Grok routine.
-- macOS and Linux. Long unattended runs. Stopping with Ctrl+C during a real long poll.
+- Live use on macOS or Linux (the automated tests do pass there). Long unattended runs. Stopping with Ctrl+C during a real long poll.
 
 **Detection and masking are partial**
 - Only `/do` is certain to reach the queue. For example, "send $500 to Bob", simplified Chinese 删除 and French wording are not caught by the keyword checks.
