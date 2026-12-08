@@ -37,6 +37,8 @@ Never paste a token, key or webhook URL into a chat message. Paste secrets only 
 
 Create a new bot. Paste the name and description from `bot-instructions.md`. Leave the ID placeholders as they are for now; you fill them in step 4.
 
+Each bot in `{{DISPATCH_TARGETS}}` must be one of your bots in the same Grok Bot account, and must know to answer back. Tell each one, in its own chat: "When {{SWITCHBOARD_NAME}} sends you a task, do it and send your answer back to {{SWITCHBOARD_NAME}} with the bot messaging tool, repeating its Reference line." Its own rules for what it may do still apply.
+
 ## 3. Give the bot its Telegram token [YOU]
 
 Ask the switchboard bot: "Request the secret `TELEGRAM_BOT_TOKEN`." Paste the BotFather token into the encrypted box the app shows.
@@ -66,6 +68,7 @@ It should print `true` and `{{BOT_USERNAME}}`.
 1. Ask the switchboard bot to create a routine with a **webhook trigger**, using the prompt in `webhook-routine-prompt.md` with your values filled in.
 2. **[YOU]** Open the routine panel. Find the webhook URL and the sender key. Check how the key must be sent: the Worker supports one header plus a prefix, which is Bearer (`Authorization: Bearer <key>`) by default. It does not do HMAC signing, so pick Bearer if the panel offers a choice.
 3. **[YOU]** Ask the bot to request two secrets, `ROUTINE_WEBHOOK_URL` and `ROUTINE_KEY`, and paste the URL and key into the encrypted boxes. Don't paste them into chat.
+   Then ask the bot to set the routine to deliver to its own chat (`app_chat`). In our test the routine was created delivering to no one, and then its handover notes sat unread until the next time you wrote to the bot. With delivery to the chat, each routine run also leaves a one-line report there.
 
 4. Ask the bot to set up its work folder (`{{WORK_DIR}}` in the prompt):
    ```bash
@@ -159,6 +162,7 @@ Ask the bot to run each check and report only status lines:
 5. **[YOU]** Message the bot from an account that isn't an owner. Nothing happens.
 6. **[YOU]** Edit an earlier message. Nothing should happen.
 7. **[YOU]** DM the bot a message with shell characters in it, for example quotes, `$(id)`, a backtick pair and two lines. Nothing should run, and if the bot quotes your text back it should arrive exactly as you typed it.
+8. **[YOU]** DM the bot a small task for one of your other bots, for example "ask <bot> to name one colour of snow". It should answer "passed to <bot>" within a few seconds, then post that bot's answer within a minute or so.
 
 If step 3 fails, first check that `ALLOWED_USER_IDS` is set (the Worker logs `relay: ALLOWED_USER_IDS is not set` in `npx wrangler tail`), then see the troubleshooting table in `../../worker/SKILL.md`. A 401 or 403 in the Worker logs (`npx wrangler tail`) means the sender key or its header format is wrong.
 

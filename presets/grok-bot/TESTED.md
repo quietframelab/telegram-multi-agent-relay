@@ -14,6 +14,11 @@ Offline tests ran on Windows. One live run (Telegram, a deployed Cloudflare Work
 - In the group with privacy mode on: `/ask@bot …` got an answer. A plain `@bot …` never reached the Worker. A message without a mention got nothing.
 - In the group with privacy mode off (bot removed and added again): a plain `@bot …` got an answer. A message without a mention reached the Worker and got nothing.
 - One `/start@bot` got no answer and we did not find out why. A later one was answered.
+
+Handing work to a second bot (same day, private chat, a second test bot in the same Grok Bot account):
+- A routine run's tools were: ListSections, Read, RecallMemory, Screenshot, Shell, Skill, UpdateMemory, WakeParent, ReportOutcome, UpdateRoutine, WebSearch, WebFetch, GetDynamicTools, CallDynamicTool. None of them, dynamic tools included, could message another bot. The bot's main chat can (SendToAgent).
+- With the routine delivering to no one, WakeParent notes were muted: they reached the main chat only with the owner's next message, so nothing was handed over on its own.
+- With the routine delivering to the bot's chat, two runs in a row went through with no help: "passed to …" after 8–10 seconds, the other bot's answer on Telegram after 27–31 seconds.
 - An earlier try sent a reply with another bot's token, held on the same Grok Bot computer. The tool now asks Telegram whose token it has before sending; the refusal itself has only been run in the offline tests.
 
 ## Tested
@@ -40,7 +45,8 @@ Offline tests ran on Windows. One live run (Telegram, a deployed Cloudflare Work
 ## Not tested
 
 - **Live:** a stranger or a second person, an edited message, a message full of shell characters, a button press, a reply to the bot's message.
-- **Handing work to another bot.** The live routine had no dispatch targets.
+- **Handing work to a bot that takes long, fails or never answers.** Nothing tells the owner if an answer never comes.
+- **Handing over from a group chat**, and with more than one bot on the list.
 - **Bot senders and their loop limits** on a real Grok Bot. Bot-to-bot messaging through a live Worker is untested.
 - **The `jq` commands in `LOAD-STEPS.md` steps 7 and 8.** The contributor reports running them offline; they were not re-run here. The live run set the webhook with a different script.
 - **Deploying the Worker from the Grok Bot computer** with `CLOUDFLARE_API_TOKEN`.

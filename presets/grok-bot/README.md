@@ -4,6 +4,8 @@ A ready-to-load setup for a Grok Bot that answers a Telegram bot. It pairs with 
 
 > ⚠️ These are **instructions to a bot that may be able to act**, not limits enforced by code. The Python relay's safety features do not apply here. Read [`SAFETY.md`](SAFETY.md) and the warning in [`../../worker/SKILL.md`](../../worker/SKILL.md) first.
 
+How a task travels: Telegram → Worker → the switchboard's webhook routine, which checks the update and answers "passed to …". A routine run can't message other bots, so it wakes the switchboard's main chat with a short note. The main chat hands the task to the other bot, and when that bot answers, the main chat reports it on Telegram.
+
 Why a Worker: a Grok Bot routine webhook is understood to accept only Bearer or HMAC auth, while Telegram authenticates with an `X-Telegram-Bot-Api-Secret-Token` header. The Worker translates one into the other. (Bearer worked in a live run; see `TESTED.md`.)
 
 Not affiliated with or endorsed by Telegram, xAI or Cloudflare.
