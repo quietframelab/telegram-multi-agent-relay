@@ -210,4 +210,4 @@ Use polling only for low-traffic bots where delay doesn't matter. The webhook re
 
 ## Licence
 
-MIT. See [LICENSE.md](../LICENSE.md). Copyright (c) 2026 QuietFrame Labs (https://github.com/quietframelab).
+MIT. See [LICENSE.md](../LICENSE.md). Copyright (c) 2026 Quietframe Labs (https://github.com/quietframelab).

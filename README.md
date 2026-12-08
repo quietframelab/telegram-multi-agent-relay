@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/quietframelab/telegram-multi-agent-relay/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/quietframelab/telegram-multi-agent-relay/actions/workflows/tests.yml)
 
-**A self-hosted Telegram bot that lets you, other people and other bots chat with an AI model, and that cannot act: no tools, and no code that runs a request.** By [QuietFrame Labs](https://github.com/quietframelab).
+**A self-hosted Telegram bot that lets you, other people and other bots chat with an AI model, and that cannot act: no tools, and no code that runs a request.** By [Quietframe Labs](https://github.com/quietframelab).
 
 > Not affiliated with xAI, Anthropic or Telegram.
 
@@ -215,4 +215,4 @@ node --test worker/test.mjs
 
 ## Licence
 
-[MIT](LICENSE.md). Copyright (c) 2026 QuietFrame Labs (https://github.com/quietframelab).
+[MIT](LICENSE.md). Copyright (c) 2026 Quietframe Labs (https://github.com/quietframelab).
